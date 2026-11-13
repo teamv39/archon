@@ -107,7 +107,7 @@ flowchart TB
 **Фаза 0: Product & Business Analysis** (текущая)
 - Бизнес-анализ ценности и экономики продукта ([business-value-analysis.md](docs/research/business-value-analysis.md))
 - Архитектурное позиционирование: переход к AI-native Source of Truth и Context Layer ([ai-context-layer-research.md](docs/research/ai-context-layer-research.md), [iaas-to-saas-migration.md](docs/research/iaas-to-saas-migration.md))
-- Закрытие архитектурных блокеров (OQ-1, OQ-2, OQ-8) перед началом активной кодовой разработки
+- Архитектурные блокеры (OQ-1, OQ-2, OQ-5, OQ-8) закрыты через ADR, разработка ядра разблокирована
 
 Подробности в [ROADMAP.md](docs/ROADMAP.md)
 
