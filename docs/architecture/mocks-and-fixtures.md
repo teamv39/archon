@@ -62,9 +62,11 @@ flowchart TD
 - `product`: метаданные продукта `order-service` с пруфами в кодовой базе (`evidence_files`).
 - `containers[]`: сервисы `order-api` и база данных `order-db`.
 - `external_systems[]`: `billing-service`, `inventory-service`, `delivery-service`, `auth-service`, `auth-db`, `notification-service`, топик Kafka `order-paid-topic`, клиент `web-client`.
-- `relationships[]`: 9 направленных связей с типизацией EntityRef (`container:...`, `external:...`), протоколами (HTTPS/REST, JDBC, Kafka), оценкой достоверности `confidence` (0.85-1.0) и обязательными пруфами `evidence_files` (защита Zero Drift).
-- `flows[]`: сквозной бизнес-сценарий `checkout-flow` («Оформление заказа») из 4 шагов.
-- `uncertainties[]`: 2 зафиксированных архитектурных сомнения для контура `assurance` (низкий confidence прямой связи с `auth-db`, неявный топик).
+- `relationships[]`: 8 направленных связей с типизацией EntityRef (`container:...`, `external:...`), протоколами (HTTPS/REST, PostgreSQL/TCP, Kafka) и обязательными пруфами `evidence_files` (защита Zero Drift). `confidence` задан у одной связи (`rel-order-authdb`, 0.7); у остальных его нет, это детерминированные факты.
+- `flows[]`: `checkout-flow` («Оформление заказа», 4 шага) и `order-paid-flow` («Оплата заказа», 2 шага).
+
+> **Ограничение.** Фикстура — скан одного репозитория (`order-service`). Из 3 дефектов Golden Dataset в ней воспроизводится только прямой доступ к чужой БД (`order-api -> auth-db`). Цикл `order <-> billing` требует второго скана и склейки сущностей (`resolve`, OQ-7), поэтому поиск циклов проверяется на отдельной синтетической фикстуре.
+- `uncertainties[]`: 2 зафиксированных архитектурных сомнения для контура `assurance`: владелец `auth-db` не указан явно, прямая связь с `auth-db` видна только в prod-профиле.
 
 ### Как валидировать
 ```bash
