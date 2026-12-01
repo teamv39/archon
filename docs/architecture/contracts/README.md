@@ -13,6 +13,9 @@
 | [`kotlin-dto-spec.md`](kotlin-dto-spec.md) | Маппинг полей на Kotlin DTO для `archon-core-service` (ARCH-34). |
 | [`fixtures/sample-ecommerce.json`](fixtures/sample-ecommerce.json) | Эталонная фикстура из `sample-architecture.md` (6 сервисов, 3 дефекта). |
 | [`validate_contract.py`](validate_contract.py) | Валидация: метасхема, фикстура, round-trip, негативные кейсы. |
+| [`canvas-graph-v1.json`](canvas-graph-v1.json) | Выходной контракт модуля `export`: граф для холста `@xyflow/react` (ARCH-37). |
+| [`export_canvas_graph.py`](export_canvas_graph.py) | Эталонный транслятор в Canvas Graph и проверка golden-фикстур (`--check`). |
+| [`fixtures/sample-ecommerce-findings.json`](fixtures/sample-ecommerce-findings.json) | Оверлей находок для эталона: призрак, shared DB, исправленная находка. |
 | [`../mocks-and-fixtures.md`](../mocks-and-fixtures.md) | Единый реестр моков и фикстур проекта (Contract, FastMCP, AGE seed). |
 
 ## Модель контракта
@@ -96,5 +99,5 @@ python docs/architecture/contracts/validate_contract.py --schema-only
 | :--- | :--- | :--- |
 | `interpret` (structured output) | Миша, ARCH-35/36 | Pydantic DTO как schema constrained decoding; невалидный вывод = ретрай |
 | `model` (Ingestion DAL) | Паша, ARCH-34 | Kotlin DTO, запись в граф тенанта через Cypher, минуя `k8s_hints` |
-| `export` | ARCH-37 | Экспорт JSON-графа из связей и flows |
+| `export` | ARCH-37 | Срез графа -> Canvas Graph v1.0 для холста xyflow ([`canvas-graph-v1.json`](canvas-graph-v1.json), эталон [`export_canvas_graph.py`](export_canvas_graph.py)) |
 | `policies` | Фаза 1 | Циклы/shared DB ищутся в графе, не в контракте |

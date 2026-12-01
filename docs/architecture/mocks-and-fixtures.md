@@ -25,6 +25,7 @@ flowchart TD
     FIXTURE --> C_VAL["validate_contract.py<br/>(Pydantic / Schema)"]
     FIXTURE --> C_DAL["Ingestion DAL (ARCH-34)<br/>Kotlin DTO -> AGE"]
     FIXTURE --> C_EXP["Graph Export (ARCH-37)<br/>JSON-граф для xyflow"]
+    C_EXP --> CANVAS["sample-ecommerce-canvas-*.json<br/>мок /api/diagrams/c4"]
 
     MCP --> M_SRV["mcp_server.py<br/>FastMCP Context Server"]
     M_SRV --> M_IDE["Cursor / Copilot / Cline<br/>Tools & Resources"]
@@ -39,7 +40,8 @@ flowchart TD
 
 | Контур / Назначение | Файл фикстуры | Спецификация / Схема | Ключевые потребители | Команда валидации или запуска |
 | :--- | :--- | :--- | :--- | :--- |
-| **Extraction Contract v1.0** (Факты извлечения) | [`docs/architecture/contracts/fixtures/sample-ecommerce.json`](contracts/fixtures/sample-ecommerce.json) | [`extraction-v1.json`](contracts/extraction-v1.json) (Draft 2020-12), [`extraction_v1.py`](contracts/extraction_v1.py) | `validate_contract.py`, Ingestion DAL (Kotlin, ARCH-34), транслятор графа в JSON для xyflow (`export`, ARCH-37) | `python docs/architecture/contracts/validate_contract.py` |
+| **Extraction Contract v1.0** (Факты извлечения) | [`docs/architecture/contracts/fixtures/sample-ecommerce.json`](contracts/fixtures/sample-ecommerce.json) | [`extraction-v1.json`](contracts/extraction-v1.json) (Draft 2020-12), [`extraction_v1.py`](contracts/extraction_v1.py) | `validate_contract.py`, Ingestion DAL (Kotlin, ARCH-34), транслятор Canvas Graph (`export`, ARCH-37) | `python docs/architecture/contracts/validate_contract.py` |
+| **Canvas Graph v1.0** (Граф для холста портала) | [`sample-ecommerce-canvas-context.json`](contracts/fixtures/sample-ecommerce-canvas-context.json), [`sample-ecommerce-canvas-container.json`](contracts/fixtures/sample-ecommerce-canvas-container.json) | [`canvas-graph-v1.json`](contracts/canvas-graph-v1.json) | Мок `/api/diagrams/c4` в `archon-portal`, golden-тест `GraphExporter` (Kotlin) | `python3 docs/architecture/contracts/export_canvas_graph.py --check` |
 | **FastMCP Context Server** (Мок для IDE AI-агентов) | [`scripts/mock_mcp_data.json`](../../scripts/mock_mcp_data.json) | Встроенная JSON Schema (`draft-07`), разделы `contracts`, `rules`, `adrs` | [`scripts/mcp_server.py`](../../scripts/mcp_server.py), Cursor IDE, Copilot, Cline | `python3 scripts/mcp_server.py` |
 | **Графовая БД (Apache AGE)** (Сид тестового графа) | [`scripts/seed_sample_graph.sql`](../../scripts/seed_sample_graph.sql) | DDL графа `archon_graph`, openCypher узлы `:Service`, `:Contract`, `:Database`, `:Topic` | PostgreSQL 16 + AGE, [`benchmark_queries.sql`](../../scripts/benchmark_cypher_queries/benchmark_queries.sql) (ARCH-19), задачи #17-#20 | `psql -U postgres -d postgres -f scripts/seed_sample_graph.sql` |
 | **Канонический эталон** (Текстовая спецификация) | [`docs/architecture/sample-architecture.md`](sample-architecture.md) | Markdown-спецификация Golden Dataset | Документация, разработчики, архитекторы, промпты LLM | Просмотр документации |
@@ -62,9 +64,11 @@ flowchart TD
 - `product`: метаданные продукта `order-service` с пруфами в кодовой базе (`evidence_files`).
 - `containers[]`: сервисы `order-api` и база данных `order-db`.
 - `external_systems[]`: `billing-service`, `inventory-service`, `delivery-service`, `auth-service`, `auth-db`, `notification-service`, топик Kafka `order-paid-topic`, клиент `web-client`.
-- `relationships[]`: 9 направленных связей с типизацией EntityRef (`container:...`, `external:...`), протоколами (HTTPS/REST, JDBC, Kafka), оценкой достоверности `confidence` (0.85-1.0) и обязательными пруфами `evidence_files` (защита Zero Drift).
-- `flows[]`: сквозной бизнес-сценарий `checkout-flow` («Оформление заказа») из 4 шагов.
-- `uncertainties[]`: 2 зафиксированных архитектурных сомнения для контура `assurance` (низкий confidence прямой связи с `auth-db`, неявный топик).
+- `relationships[]`: 8 направленных связей с типизацией EntityRef (`container:...`, `external:...`), протоколами (HTTPS/REST, PostgreSQL/TCP, Kafka) и обязательными пруфами `evidence_files` (защита Zero Drift). `confidence` задан у одной связи (`rel-order-authdb`, 0.7); у остальных его нет, это детерминированные факты.
+- `flows[]`: `checkout-flow` («Оформление заказа», 4 шага) и `order-paid-flow` («Оплата заказа», 2 шага).
+
+> **Ограничение.** Фикстура — скан одного репозитория (`order-service`). Из 3 дефектов Golden Dataset в ней воспроизводится только прямой доступ к чужой БД (`order-api -> auth-db`). Цикл `order <-> billing` требует второго скана и склейки сущностей (`resolve`, OQ-7), поэтому поиск циклов проверяется на отдельной синтетической фикстуре.
+- `uncertainties[]`: 2 зафиксированных архитектурных сомнения для контура `assurance`: владелец `auth-db` не указан явно, прямая связь с `auth-db` видна только в prod-профиле.
 
 ### Как валидировать
 ```bash
