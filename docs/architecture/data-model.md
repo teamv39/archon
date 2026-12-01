@@ -43,17 +43,17 @@ DAL делает `MERGE` по `key`, а не по `slug`. Внутри прод�
 ### Product
 Продукт верхнего уровня, секция `product` контракта.
 
-**Атрибуты:** `key`, `slug`, `name`, `team_slug`, `team_name`, `business_description`, `tech_description`, `tags`, `evidence_files`.
+**Атрибуты:** `key`, `slug`, `name`, `team_slug`, `team_name`, `business_description`, `tech_description`, `tags`, `evidence_files`, `uncertainties`.
 
 ### Container
 Исполняемая или хранящая единица продукта (C2), секция `containers[]`.
 
-**Атрибуты:** `key`, `product_slug`, `slug`, `name`, `kind` (`service` | `database` | `cache` | `queue` | `storage` | `job` | `other`), `technology`, `description`, `evidence_files`.
+**Атрибуты:** `key`, `product_slug`, `slug`, `name`, `kind` (`service` | `database` | `cache` | `queue` | `storage` | `job` | `other`), `technology`, `description`, `evidence_files`, `uncertainties`.
 
 ### ExternalSystem
 Система вне продукта, как её видит этот продукт: секция `external_systems[]`.
 
-**Атрибуты:** `key`, `product_slug`, `slug`, `name`, `scope` (`internal` | `external`), `owner`, `description`, `tags`, `evidence_files`.
+**Атрибуты:** `key`, `product_slug`, `slug`, `name`, `scope` (`internal` | `external`), `owner`, `description`, `tags`, `evidence_files`, `uncertainties`.
 
 `kind` у внешней системы в v1.0 нет, поэтому чужая БД отличается от сервиса только по связям (`kind: data`). Вопрос — [OQ-26](open-questions.md#oq-26-тип-внешней-системы-в-контракте).
 
@@ -109,12 +109,13 @@ DAL делает `MERGE` по `key`, а не по `slug`. Внутри прод�
 | `SUPERSEDES` | `Specification` | `Specification` | для ADR |
 | `CONTAINS` | `Landscape` | `Product` | `registry` |
 
-**Свойства `DEPENDS_ON`** — поля связи контракта: `id` (из контракта или позиционный `relationships[<i>]`), `kind`, `label`, `technology`, `direction`, `confidence`, `inferred_from`, `evidence_files`.
+**Свойства `DEPENDS_ON`** — поля связи контракта: `id` (из контракта или позиционный `relationships[<i>]`), `kind`, `label`, `technology`, `direction`, `confidence`, `inferred_from`, `evidence_files`, `uncertainties`.
+
+**Свойство `uncertainties`** на узлах и `DEPENDS_ON` — сомнения экстрактора из секции `uncertainties[]` контракта: список `{field, reason, confidence}`. В контракте сомнение ссылается на сущность по индексу (`relationships[5].confidence`, `external_systems[4].owner`). Такая ссылка имеет смысл только внутри одного документа, поэтому DAL при загрузке переводит её в узел или ребро и пишет сомнение туда. `field` сохраняется как есть, чтобы было видно, какое поле под вопросом. Сомнения про `flows[...]` не пишутся: потоков в графе нет. При перезагрузке продукта свойство перезаписывается целиком.
 
 ## Что из контракта в граф не попадает (v1.0)
 
 - `flows[]` — сценарии нужны MCP и порталу, но в граф в ARCH-34 не грузятся. Появятся отдельной меткой, когда будет потребитель.
-- `uncertainties[]` — уходят в `assurance` как сигнал для человеческого контура, а не в граф.
 - API-контракты (OpenAPI, protobuf, топики как сущности) — в контракте v1.0 их нет. Метка `Contract` из PoC вернётся, когда `extract` начнёт их разбирать.
 
 ## Метаданные версионирования
