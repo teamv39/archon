@@ -117,6 +117,8 @@ python3 scripts/mcp_server.py
 - **Отчет о производительности:** [`scripts/benchmark_cypher_queries/RESULT.md`](../../scripts/benchmark_cypher_queries/RESULT.md)
 - **Исследование изоляции тенантов:** [`scripts/postgres_spikes/tenant_isolation_research/`](../../scripts/postgres_spikes/tenant_isolation_research/)
 
+> **Модель PoC.** Сид и бенчмарк используют метки PoC (`:Service`, `:Contract`, `:Database`, `:Topic`) и нужны для замера AGE. Ingestion DAL (ARCH-34) пишет граф в целевой модели [`data-model.md`](data-model.md).
+
 ### Что содержит сид
 1. Инициализация расширения `age` и пересоздание графа `archon_graph`.
 2. Создание узлов `:Service` для 6 сервисов (`order-service`, `billing-service`, `inventory-service`, `delivery-service`, `notification-service`, `auth-service`).
