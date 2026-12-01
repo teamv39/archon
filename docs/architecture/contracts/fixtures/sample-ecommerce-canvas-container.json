@@ -1,0 +1,450 @@
+{
+  "$schema_version": "1.0",
+  "viewId": "order-service-container",
+  "level": "container",
+  "title": "Order Management: контейнеры",
+  "revision": "a1b2c3d",
+  "nodes": [
+    {
+      "id": "product:order-service",
+      "type": "system",
+      "data": {
+        "title": "Order Management",
+        "role": "product",
+        "expanded": true,
+        "technology": "Kotlin / Spring Boot 3, PostgreSQL. Ядро чекаута.",
+        "description": "Управление заказами электронной коммерции: создание, оплата, отслеживание статуса.",
+        "owner": "checkout-team",
+        "evidenceFiles": [
+          "README.md",
+          "docs/ARCHITECTURE.md"
+        ],
+        "driftCount": 0,
+        "status": "in_sync",
+        "needsReview": false,
+        "reviewReasons": [],
+        "findingIds": []
+      }
+    },
+    {
+      "id": "container:order-api",
+      "type": "service",
+      "parentId": "product:order-service",
+      "data": {
+        "title": "Order API",
+        "role": "container",
+        "kind": "service",
+        "technology": "Kotlin/Spring Boot 3",
+        "description": "REST API управления заказами.",
+        "owner": "checkout-team",
+        "evidenceFiles": [
+          "src/main/kotlin/com/acme/order/OrderApplication.kt",
+          "build.gradle.kts"
+        ],
+        "driftCount": 2,
+        "status": "drift_detected",
+        "needsReview": false,
+        "reviewReasons": [],
+        "findingIds": [
+          "f-order-auth-undocumented",
+          "f-order-authdb-shared-db"
+        ]
+      }
+    },
+    {
+      "id": "container:order-db",
+      "type": "database",
+      "parentId": "product:order-service",
+      "data": {
+        "title": "Order Database",
+        "role": "container",
+        "kind": "database",
+        "technology": "PostgreSQL 16",
+        "description": null,
+        "owner": "checkout-team",
+        "evidenceFiles": [
+          "src/main/resources/db/migration/V1__init.sql",
+          "deploy/values-prod.yaml"
+        ],
+        "driftCount": 0,
+        "status": "in_sync",
+        "needsReview": true,
+        "reviewReasons": [
+          "нет связей в графе: проверить, не потеряна ли зависимость"
+        ],
+        "findingIds": []
+      }
+    },
+    {
+      "id": "external:auth-db",
+      "type": "system",
+      "data": {
+        "title": "Auth Database",
+        "role": "external",
+        "scope": "internal",
+        "technology": null,
+        "description": "База данных сервиса аутентификации. Доступ order-service напрямую (дефект Shared Database).",
+        "owner": "team:security",
+        "evidenceFiles": [
+          "src/main/resources/application-prod.yaml"
+        ],
+        "driftCount": 0,
+        "status": "in_sync",
+        "needsReview": true,
+        "reviewReasons": [
+          "Владелец auth-db не указан в конфигах явно; предполагаем team:security по пути кластера."
+        ],
+        "findingIds": []
+      }
+    },
+    {
+      "id": "external:auth-service",
+      "type": "system",
+      "data": {
+        "title": "Auth Service",
+        "role": "external",
+        "scope": "internal",
+        "technology": null,
+        "description": "IAM и токены.",
+        "owner": "team:security",
+        "evidenceFiles": [
+          "src/main/kotlin/com/acme/order/filter/AuthFilter.kt"
+        ],
+        "driftCount": 0,
+        "status": "in_sync",
+        "needsReview": false,
+        "reviewReasons": [],
+        "findingIds": []
+      }
+    },
+    {
+      "id": "external:billing-service",
+      "type": "system",
+      "data": {
+        "title": "Billing Service",
+        "role": "external",
+        "scope": "internal",
+        "technology": null,
+        "description": "Сервис биллинга и платежей.",
+        "owner": "team:payments-core",
+        "evidenceFiles": [
+          "src/main/kotlin/com/acme/order/client/BillingClient.kt"
+        ],
+        "driftCount": 0,
+        "status": "in_sync",
+        "needsReview": false,
+        "reviewReasons": [],
+        "findingIds": []
+      }
+    },
+    {
+      "id": "external:delivery-service",
+      "type": "system",
+      "data": {
+        "title": "Delivery Service",
+        "role": "external",
+        "scope": "internal",
+        "technology": null,
+        "description": "Доставка и отгрузка.",
+        "owner": "team:logistics",
+        "evidenceFiles": [
+          "src/main/kotlin/com/acme/order/client/DeliveryClient.kt"
+        ],
+        "driftCount": 0,
+        "status": "in_sync",
+        "needsReview": false,
+        "reviewReasons": [],
+        "findingIds": []
+      }
+    },
+    {
+      "id": "external:inventory-service",
+      "type": "system",
+      "data": {
+        "title": "Inventory Service",
+        "role": "external",
+        "scope": "internal",
+        "technology": null,
+        "description": "Склад и наличие товара.",
+        "owner": "team:logistics",
+        "evidenceFiles": [
+          "src/main/kotlin/com/acme/order/client/InventoryClient.kt"
+        ],
+        "driftCount": 0,
+        "status": "in_sync",
+        "needsReview": false,
+        "reviewReasons": [],
+        "findingIds": []
+      }
+    },
+    {
+      "id": "external:notification-service",
+      "type": "system",
+      "data": {
+        "title": "Notification Service",
+        "role": "external",
+        "scope": "internal",
+        "technology": null,
+        "description": "Email и push-уведомления.",
+        "owner": "team:marketing",
+        "evidenceFiles": [
+          "docs/ARCHITECTURE.md"
+        ],
+        "driftCount": 0,
+        "status": "in_sync",
+        "needsReview": false,
+        "reviewReasons": [],
+        "findingIds": []
+      }
+    },
+    {
+      "id": "external:order-paid-topic",
+      "type": "system",
+      "data": {
+        "title": "Kafka topic order.paid",
+        "role": "external",
+        "scope": "internal",
+        "technology": null,
+        "description": "Топик события оплаты заказа. Продюсер — billing-service, консьюмер — notification-service.",
+        "owner": "team:payments-core",
+        "evidenceFiles": [
+          "docs/ARCHITECTURE.md"
+        ],
+        "driftCount": 0,
+        "status": "in_sync",
+        "needsReview": false,
+        "reviewReasons": [],
+        "findingIds": []
+      }
+    },
+    {
+      "id": "external:web-client",
+      "type": "system",
+      "data": {
+        "title": "Web / Mobile Client",
+        "role": "external",
+        "scope": "external",
+        "technology": null,
+        "description": "Клиентское приложение магазина.",
+        "owner": null,
+        "evidenceFiles": [
+          "docs/ARCHITECTURE.md"
+        ],
+        "driftCount": 0,
+        "status": "in_sync",
+        "needsReview": false,
+        "reviewReasons": [],
+        "findingIds": []
+      }
+    }
+  ],
+  "edges": [
+    {
+      "id": "rel-billing-kafka",
+      "source": "external:billing-service",
+      "target": "external:order-paid-topic",
+      "type": "dependency",
+      "data": {
+        "label": "публикует событие оплаты",
+        "kinds": [
+          "event"
+        ],
+        "protocol": "Kafka",
+        "isGhost": false,
+        "confidence": null,
+        "needsReview": false,
+        "reviewReasons": [],
+        "evidenceFiles": [
+          "docs/ARCHITECTURE.md"
+        ],
+        "findingIds": [],
+        "lifted": false,
+        "relationshipIds": [
+          "rel-billing-kafka"
+        ]
+      }
+    },
+    {
+      "id": "rel-kafka-notify",
+      "source": "external:order-paid-topic",
+      "target": "external:notification-service",
+      "type": "dependency",
+      "data": {
+        "label": "консьюмит событие оплаты",
+        "kinds": [
+          "event"
+        ],
+        "protocol": "Kafka",
+        "isGhost": false,
+        "confidence": null,
+        "needsReview": false,
+        "reviewReasons": [],
+        "evidenceFiles": [
+          "docs/ARCHITECTURE.md"
+        ],
+        "findingIds": [],
+        "lifted": false,
+        "relationshipIds": [
+          "rel-kafka-notify"
+        ]
+      }
+    },
+    {
+      "id": "rel-order-auth",
+      "source": "container:order-api",
+      "target": "external:auth-service",
+      "type": "ghost",
+      "data": {
+        "label": "валидирует токен",
+        "kinds": [
+          "api_call"
+        ],
+        "protocol": "HTTPS/REST",
+        "isGhost": true,
+        "confidence": null,
+        "needsReview": false,
+        "reviewReasons": [],
+        "evidenceFiles": [
+          "src/main/kotlin/com/acme/order/filter/AuthFilter.kt:25"
+        ],
+        "findingIds": [
+          "f-order-auth-undocumented"
+        ],
+        "lifted": false,
+        "relationshipIds": [
+          "rel-order-auth"
+        ]
+      }
+    },
+    {
+      "id": "rel-order-authdb",
+      "source": "container:order-api",
+      "target": "external:auth-db",
+      "type": "dependency",
+      "data": {
+        "label": "прямой запрос к чужой БД",
+        "kinds": [
+          "data"
+        ],
+        "protocol": "PostgreSQL/TCP",
+        "isGhost": false,
+        "confidence": 0.7,
+        "needsReview": true,
+        "reviewReasons": [
+          "confidence 0.7 ниже порога 0.8",
+          "Прямой доступ к auth-db виден только в application-prod.yaml; возможно, это staging-конфиг, попавший в prod-профайл."
+        ],
+        "evidenceFiles": [
+          "src/main/resources/application-prod.yaml"
+        ],
+        "findingIds": [
+          "f-order-authdb-shared-db"
+        ],
+        "lifted": false,
+        "relationshipIds": [
+          "rel-order-authdb"
+        ]
+      }
+    },
+    {
+      "id": "rel-order-billing",
+      "source": "container:order-api",
+      "target": "external:billing-service",
+      "type": "dependency",
+      "data": {
+        "label": "создает инвойс на оплату заказа",
+        "kinds": [
+          "api_call"
+        ],
+        "protocol": "HTTPS/REST",
+        "isGhost": false,
+        "confidence": null,
+        "needsReview": false,
+        "reviewReasons": [],
+        "evidenceFiles": [
+          "src/main/kotlin/com/acme/order/client/BillingClient.kt:42"
+        ],
+        "findingIds": [],
+        "lifted": false,
+        "relationshipIds": [
+          "rel-order-billing"
+        ]
+      }
+    },
+    {
+      "id": "rel-order-delivery",
+      "source": "container:order-api",
+      "target": "external:delivery-service",
+      "type": "dependency",
+      "data": {
+        "label": "создает доставку",
+        "kinds": [
+          "api_call"
+        ],
+        "protocol": "HTTPS/REST",
+        "isGhost": false,
+        "confidence": null,
+        "needsReview": false,
+        "reviewReasons": [],
+        "evidenceFiles": [
+          "src/main/kotlin/com/acme/order/client/DeliveryClient.kt:18"
+        ],
+        "findingIds": [],
+        "lifted": false,
+        "relationshipIds": [
+          "rel-order-delivery"
+        ]
+      }
+    },
+    {
+      "id": "rel-order-inventory",
+      "source": "container:order-api",
+      "target": "external:inventory-service",
+      "type": "dependency",
+      "data": {
+        "label": "проверяет наличие товара",
+        "kinds": [
+          "api_call"
+        ],
+        "protocol": "HTTPS/REST",
+        "isGhost": false,
+        "confidence": null,
+        "needsReview": false,
+        "reviewReasons": [],
+        "evidenceFiles": [
+          "src/main/kotlin/com/acme/order/client/InventoryClient.kt:31"
+        ],
+        "findingIds": [],
+        "lifted": false,
+        "relationshipIds": [
+          "rel-order-inventory"
+        ]
+      }
+    },
+    {
+      "id": "rel-web-order",
+      "source": "external:web-client",
+      "target": "container:order-api",
+      "type": "dependency",
+      "data": {
+        "label": "создает заказ",
+        "kinds": [
+          "api_call"
+        ],
+        "protocol": "HTTPS/REST",
+        "isGhost": false,
+        "confidence": null,
+        "needsReview": false,
+        "reviewReasons": [],
+        "evidenceFiles": [
+          "docs/ARCHITECTURE.md"
+        ],
+        "findingIds": [],
+        "lifted": false,
+        "relationshipIds": [
+          "rel-web-order"
+        ]
+      }
+    }
+  ]
+}
