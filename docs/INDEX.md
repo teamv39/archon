@@ -84,8 +84,9 @@
 - [../README.md](../README.md) — главная страница проекта
 - [../CONTRIBUTING.md](../CONTRIBUTING.md) — гайд для контрибьюторов
 - [../team_v39.md](../team_v39.md) — состав команды v.3.9 и компетенции
+- [../archon-ai-service/README.md](../archon-ai-service/README.md) — MCP-сервер с `find_dependents`: запуск, подключение агента, демо-сценарий (ARCH-70)
 
 ---
 
-**Обновлено:** 2026-11-13
+**Обновлено:** 2026-12-02
 

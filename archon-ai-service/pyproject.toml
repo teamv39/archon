@@ -1,0 +1,26 @@
+[project]
+name = "archon-ai-service"
+version = "0.1.0"
+description = "Archon AI service: MCP-сервер контекста для AI-агентов (ADR-0007, ADR-0010)"
+requires-python = ">=3.11"
+dependencies = [
+    "fastmcp>=4.2,<5",
+    "psycopg[binary]>=3.2",
+]
+
+[dependency-groups]
+dev = ["pytest>=8"]
+
+[project.scripts]
+archon-mcp = "archon_ai.server:main"
+archon-seed = "archon_ai.seed:main"
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/archon_ai"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

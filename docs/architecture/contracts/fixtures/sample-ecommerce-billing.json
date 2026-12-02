@@ -1,0 +1,155 @@
+{
+  "$schema_version": "1.0",
+  "repository": {
+    "url": "https://github.com/acme/billing-service",
+    "commit_sha": "b7e41f0",
+    "default_branch": "main",
+    "primary_language": "java",
+    "scanned_at": "2026-09-10T09:05:00Z"
+  },
+  "product": {
+    "slug": "billing-service",
+    "name": "Billing",
+    "team_slug": "payments-core",
+    "team_name": "Payments Core",
+    "business_description": "Выставление инвойсов и приём оплаты заказов (Golden Dataset, sample-architecture.md).",
+    "tech_description": "Java 21 / Spring Boot 3, PostgreSQL, Kafka.",
+    "tags": [
+      "payments",
+      "critical-path"
+    ],
+    "evidence_files": [
+      "README.md",
+      "docs/architecture.md"
+    ]
+  },
+  "containers": [
+    {
+      "slug": "billing-api",
+      "name": "Billing API",
+      "kind": "service",
+      "technology": "Java/Spring Boot 3",
+      "description": "REST API инвойсов и платежей.",
+      "evidence_files": [
+        "src/main/java/com/acme/billing/BillingApplication.java",
+        "pom.xml"
+      ]
+    },
+    {
+      "slug": "billing-db",
+      "name": "Billing Database",
+      "kind": "database",
+      "technology": "PostgreSQL 16",
+      "evidence_files": [
+        "src/main/resources/db/changelog/db.changelog-master.yaml"
+      ]
+    },
+    {
+      "slug": "order-paid-topic",
+      "name": "Kafka topic order.paid",
+      "kind": "queue",
+      "technology": "Kafka",
+      "description": "Событие оплаты заказа. Продюсер — billing-api.",
+      "evidence_files": [
+        "deploy/kafka-topics.yaml"
+      ]
+    }
+  ],
+  "external_systems": [
+    {
+      "slug": "payment-gateway",
+      "name": "Payment Gateway",
+      "scope": "external",
+      "description": "Внешний платёжный провайдер.",
+      "owner": null,
+      "evidence_files": [
+        "src/main/java/com/acme/billing/gateway/PaymentGatewayClient.java"
+      ]
+    },
+    {
+      "slug": "order-service",
+      "name": "Order Service",
+      "scope": "internal",
+      "description": "Сервис заказов: billing читает заказ при выставлении инвойса.",
+      "owner": "team:checkout",
+      "evidence_files": [
+        "src/main/java/com/acme/billing/client/OrderClient.java"
+      ]
+    },
+    {
+      "slug": "auth-db",
+      "name": "Auth Database",
+      "scope": "internal",
+      "description": "База сервиса аутентификации. Доступ billing-service напрямую (дефект Shared Database).",
+      "owner": "team:security",
+      "evidence_files": [
+        "src/main/resources/application-prod.yaml"
+      ]
+    }
+  ],
+  "relationships": [
+    {
+      "id": "rel-billing-db",
+      "source": "container:billing-api",
+      "target": "container:billing-db",
+      "label": "хранит инвойсы и платежи",
+      "kind": "data",
+      "technology": "JDBC",
+      "evidence_files": [
+        "src/main/resources/application.yaml"
+      ]
+    },
+    {
+      "id": "rel-billing-gateway",
+      "source": "container:billing-api",
+      "target": "external:payment-gateway",
+      "label": "проводит платёж",
+      "kind": "api_call",
+      "technology": "HTTPS/REST",
+      "evidence_files": [
+        "src/main/java/com/acme/billing/gateway/PaymentGatewayClient.java:57"
+      ]
+    },
+    {
+      "id": "rel-billing-publish",
+      "source": "container:billing-api",
+      "target": "container:order-paid-topic",
+      "label": "публикует событие оплаты",
+      "kind": "event",
+      "technology": "Kafka",
+      "evidence_files": [
+        "src/main/java/com/acme/billing/event/OrderPaidPublisher.java:23"
+      ]
+    },
+    {
+      "id": "rel-billing-order",
+      "source": "container:billing-api",
+      "target": "external:order-service",
+      "label": "получает заказ (GET /api/v1/orders/{id}), циклический вызов",
+      "kind": "api_call",
+      "technology": "HTTPS/REST",
+      "evidence_files": [
+        "src/main/java/com/acme/billing/client/OrderClient.java:19"
+      ]
+    },
+    {
+      "id": "rel-billing-authdb",
+      "source": "container:billing-api",
+      "target": "external:auth-db",
+      "label": "прямой запрос к чужой БД",
+      "kind": "data",
+      "technology": "PostgreSQL/TCP",
+      "confidence": 0.65,
+      "evidence_files": [
+        "src/main/resources/application-prod.yaml"
+      ]
+    }
+  ],
+  "uncertainties": [
+    {
+      "field": "relationships[4].confidence",
+      "reason": "Подключение к auth-db есть только в application-prod.yaml; возможно, это остаток миграции.",
+      "confidence": 0.6
+    }
+  ]
+}

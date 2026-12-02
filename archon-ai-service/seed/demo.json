@@ -1,0 +1,16 @@
+{
+  "tenant": "demo",
+  "contracts": [
+    "../../docs/architecture/contracts/fixtures/sample-ecommerce.json",
+    "../../docs/architecture/contracts/fixtures/sample-ecommerce-billing.json",
+    "../../docs/architecture/contracts/fixtures/sample-ecommerce-notification.json"
+  ],
+  "resolutions": [
+    ["order-service/external:billing-service", "billing-service"],
+    ["order-service/external:notification-service", "notification-service"],
+    ["order-service/external:order-paid-topic", "billing-service/container:order-paid-topic"],
+    ["billing-service/external:order-service", "order-service"],
+    ["notification-service/external:order-paid-topic", "billing-service/container:order-paid-topic"],
+    ["notification-service/external:order-service", "order-service"]
+  ]
+}

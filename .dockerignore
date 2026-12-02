@@ -1,0 +1,6 @@
+.git
+**/.venv
+.venv-contract
+**/__pycache__
+**/.pytest_cache
+*.docx
