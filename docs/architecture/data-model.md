@@ -19,12 +19,13 @@ flowchart LR
     Container -->|"DEPENDS_ON"| Container
     Container -->|"DEPENDS_ON"| ExternalSystem
     ExternalSystem -->|"DEPENDS_ON"| ExternalSystem
+    ExternalSystem -->|"RESOLVES_TO"| Product
     Finding -->|"FOUND_IN"| Container
     Specification -->|"DESCRIBES"| Product
     Landscape -->|"CONTAINS"| Product
 ```
 
-Один скан репозитория (один документ контракта) даёт один `Product` с его контейнерами, внешними системами и связями. Узлы разных продуктов в одном тенанте не склеиваются при загрузке: `external:billing-service` из скана `order-service` и продукт `billing-service` из своего скана остаются разными узлами. Склейку делает `resolve` ([OQ-7](open-questions.md#oq-7-склейка-сущностей-между-репозиториями)).
+Один скан репозитория (один документ контракта) даёт один `Product` с его контейнерами, внешними системами и связями. Узлы разных продуктов в одном тенанте не склеиваются при загрузке: `external:billing-service` из скана `order-service` и продукт `billing-service` из своего скана остаются разными узлами. Склейку делает `resolve` ([OQ-7](open-questions.md#oq-7-склейка-сущностей-между-репозиториями)). Результат склейки — ребро `RESOLVES_TO` от «тени» к настоящему узлу (см. «Склейка и анализ влияния»).
 
 ## Ключи узлов
 
@@ -103,6 +104,7 @@ DAL делает `MERGE` по `key`, а не по `slug`. Внутри прод�
 | `CONTAINS` | `Product` | `Container` | `containers[]` |
 | `REFERENCES` | `Product` | `ExternalSystem` | `external_systems[]` |
 | `DEPENDS_ON` | `Container` \| `ExternalSystem` \| `Product` | `Container` \| `ExternalSystem` \| `Product` | `relationships[]` |
+| `RESOLVES_TO` | `ExternalSystem` | `Product` \| `Container` | `resolve` (ARCH-71); до него — ручной сид ARCH-70 |
 | `FOUND_IN` | `Finding` | `Product` \| `Container` \| `ExternalSystem` | `assurance` |
 | `RELATES_TO` | `Finding` | `Specification` | `assurance` (опционально) |
 | `DESCRIBES` | `Specification` | `Product` \| `Container` | `drift` |
@@ -112,6 +114,20 @@ DAL делает `MERGE` по `key`, а не по `slug`. Внутри прод�
 **Свойства `DEPENDS_ON`** — поля связи контракта: `id` (из контракта или позиционный `relationships[<i>]`), `kind`, `label`, `technology`, `direction`, `confidence`, `inferred_from`, `evidence_files`, `uncertainties`.
 
 **Свойство `uncertainties`** на узлах и `DEPENDS_ON` — сомнения экстрактора из секции `uncertainties[]` контракта: список `{field, reason, confidence}`. В контракте сомнение ссылается на сущность по индексу (`relationships[5].confidence`, `external_systems[4].owner`). Такая ссылка имеет смысл только внутри одного документа, поэтому DAL при загрузке переводит её в узел или ребро и пишет сомнение туда. `field` сохраняется как есть, чтобы было видно, какое поле под вопросом. Сомнения про `flows[...]` не пишутся: потоков в графе нет. При перезагрузке продукта свойство перезаписывается целиком.
+
+## Склейка и анализ влияния
+
+**`RESOLVES_TO`.** `ExternalSystem` в скане одного продукта — это «тень» системы, как её видит этот продукт. Если система есть в тенанте как продукт или как контейнер другого продукта, `resolve` связывает тень с ней ребром `RESOLVES_TO`. Цель — `Product` для сервисов (`order-service/external:billing-service` → `billing-service`) или `Container` для общих топиков и баз, у которых есть владелец (`notification-service/external:order-paid-topic` → `billing-service/container:order-paid-topic`). Свойство `resolved_by`: `exact-slug` (ARCH-71) или `manual-seed` (временный сид ARCH-70).
+
+**Направление влияния** («кого заденет изменение X», инструмент `find_dependents` в [`mcp`](modules/mcp.md)) зависит от `kind` связи:
+
+| Связь `a -[DEPENDS_ON]-> b` | Изменение чего задевает кого |
+| :--- | :--- |
+| `api_call`, `data`, `sync`, `other` | изменение `b` задевает `a` (вызывающий страдает от изменения вызываемого) |
+| `event`, `async` | изменение `a` задевает `b` (потребитель страдает от изменения публикатора) |
+| `direction: inbound` | `a` и `b` меняются местами до применения правил |
+
+`RESOLVES_TO` — одна сущность, влияние проходит в обе стороны. Затронутый контейнер затрагивает свой продукт целиком: чужие сканы ссылаются на продукт, а не на контейнер. Эти переходы глубину не увеличивают, глубина — число рёбер `DEPENDS_ON`. Реализация: [`archon-ai-service/src/archon_ai/impact.py`](../../archon-ai-service/src/archon_ai/impact.py).
 
 ## Что из контракта в граф не попадает (v1.0)
 
@@ -135,7 +151,7 @@ DAL делает `MERGE` по `key`, а не по `slug`. Внутри прод�
 
 ## Примеры запросов (openCypher)
 
-**Impact Analysis: кто зависит от контейнера:**
+**Кто зависит от контейнера внутри продукта** (без учёта `kind` и склейки; межпродуктовый анализ — в разделе «Склейка и анализ влияния»):
 ```cypher
 MATCH (dependent)-[:DEPENDS_ON*1..5]->(c:Container {key: "order-service/container:order-api"})
 RETURN DISTINCT dependent.key

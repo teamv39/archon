@@ -4,7 +4,7 @@ validate_contract.py — валидация Extraction Contract v1.0.
 
 Проверяет:
 1. JSON Schema (extraction-v1.json) на соответствие метасхеме Draft 2020-12.
-2. Эталонную фикстуру (fixtures/sample-ecommerce.json) против схемы.
+2. Все фикстуры контракта (fixtures/*.json с секцией product) против схемы.
 3. Round-trip: fixture -> Pydantic -> JSON -> схема.
 4. Негативные кейсы: схема обязана отклонять мусор.
 
@@ -26,6 +26,11 @@ sys.path.insert(0, str(CONTRACT_DIR))
 
 SCHEMA_PATH = CONTRACT_DIR / "extraction-v1.json"
 FIXTURE_PATH = CONTRACT_DIR / "fixtures" / "sample-ecommerce.json"
+# Все документы контракта в fixtures/ (у canvas и findings нет секции product).
+CONTRACT_FIXTURES = sorted(
+    p for p in (CONTRACT_DIR / "fixtures").glob("*.json")
+    if "product" in json.loads(p.read_text())
+)
 
 failures: list[str] = []
 
@@ -61,11 +66,13 @@ def main() -> int:
     if args.schema_only:
         return 0
 
-    # --- 2. Фикстура --------------------------------------------------------
+    # --- 2. Фикстуры -------------------------------------------------------
+    for path in CONTRACT_FIXTURES:
+        doc = json.loads(path.read_text())
+        errors = sorted(validator.iter_errors(doc), key=lambda e: list(e.path))
+        check(f"Фикстура {path.name} против схемы", not errors,
+              "; ".join(e.message[:80] for e in errors[:3]) if errors else "")
     fixture = json.loads(FIXTURE_PATH.read_text())
-    errors = sorted(validator.iter_errors(fixture), key=lambda e: list(e.path))
-    check("Фикстура против схемы", not errors,
-          "; ".join(e.message[:80] for e in errors[:3]) if errors else "")
 
     # --- 3. Round-trip через Pydantic ---------------------------------------
     try:

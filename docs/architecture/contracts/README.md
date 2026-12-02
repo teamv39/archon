@@ -12,6 +12,7 @@
 | [`extraction_v1.py`](extraction_v1.py) | Pydantic v2 DTO. Ручные модели, синхронизированы со схемой. |
 | [`kotlin-dto-spec.md`](kotlin-dto-spec.md) | Маппинг полей на Kotlin DTO для `archon-core-service` (ARCH-34). |
 | [`fixtures/sample-ecommerce.json`](fixtures/sample-ecommerce.json) | Эталонная фикстура из `sample-architecture.md` (6 сервисов, 3 дефекта). |
+| [`fixtures/sample-ecommerce-billing.json`](fixtures/sample-ecommerce-billing.json), [`fixtures/sample-ecommerce-notification.json`](fixtures/sample-ecommerce-notification.json) | Сканы `billing-service` и `notification-service` того же эталона: вместе с `sample-ecommerce.json` дают три связанных репозитория для склейки и `find_dependents` (ARCH-70). |
 | [`validate_contract.py`](validate_contract.py) | Валидация: метасхема, фикстура, round-trip, негативные кейсы. |
 | [`canvas-graph-v1.json`](canvas-graph-v1.json) | Выходной контракт модуля `export`: граф для холста `@xyflow/react` (ARCH-37). |
 | [`export_canvas_graph.py`](export_canvas_graph.py) | Эталонный транслятор в Canvas Graph и проверка golden-фикстур (`--check`). |

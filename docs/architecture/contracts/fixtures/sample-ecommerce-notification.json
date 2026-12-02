@@ -1,0 +1,101 @@
+{
+  "$schema_version": "1.0",
+  "repository": {
+    "url": "https://github.com/acme/notification-service",
+    "commit_sha": "4c9d2aa",
+    "default_branch": "main",
+    "primary_language": "python",
+    "scanned_at": "2026-09-10T09:10:00Z"
+  },
+  "product": {
+    "slug": "notification-service",
+    "name": "Notifications",
+    "team_slug": "marketing",
+    "team_name": "Marketing",
+    "business_description": "Email и push-уведомления покупателям о статусе заказа.",
+    "tech_description": "Python 3.12 / FastAPI, Kafka consumer.",
+    "tags": [
+      "notifications"
+    ],
+    "evidence_files": [
+      "README.md"
+    ]
+  },
+  "containers": [
+    {
+      "slug": "notification-worker",
+      "name": "Notification Worker",
+      "kind": "job",
+      "technology": "Python 3.12 / FastAPI",
+      "description": "Читает события заказов и рассылает уведомления.",
+      "evidence_files": [
+        "notification/worker.py",
+        "pyproject.toml"
+      ]
+    }
+  ],
+  "external_systems": [
+    {
+      "slug": "order-paid-topic",
+      "name": "Kafka topic order.paid",
+      "scope": "internal",
+      "owner": "team:payments-core",
+      "evidence_files": [
+        "notification/config.py"
+      ]
+    },
+    {
+      "slug": "order-service",
+      "name": "Order Service",
+      "scope": "internal",
+      "owner": "team:checkout",
+      "evidence_files": [
+        "notification/clients/orders.py"
+      ]
+    },
+    {
+      "slug": "email-provider",
+      "name": "Email Provider",
+      "scope": "external",
+      "owner": null,
+      "evidence_files": [
+        "notification/clients/email.py"
+      ]
+    }
+  ],
+  "relationships": [
+    {
+      "id": "rel-notify-consume",
+      "source": "external:order-paid-topic",
+      "target": "container:notification-worker",
+      "label": "получает событие оплаты",
+      "kind": "event",
+      "technology": "Kafka",
+      "evidence_files": [
+        "notification/worker.py:14"
+      ]
+    },
+    {
+      "id": "rel-notify-order",
+      "source": "container:notification-worker",
+      "target": "external:order-service",
+      "label": "получает детали заказа для письма",
+      "kind": "api_call",
+      "technology": "HTTPS/REST",
+      "evidence_files": [
+        "notification/clients/orders.py:22"
+      ]
+    },
+    {
+      "id": "rel-notify-email",
+      "source": "container:notification-worker",
+      "target": "external:email-provider",
+      "label": "отправляет письмо",
+      "kind": "api_call",
+      "technology": "HTTPS/REST",
+      "evidence_files": [
+        "notification/clients/email.py:30"
+      ]
+    }
+  ]
+}
