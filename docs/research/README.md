@@ -10,14 +10,15 @@
 
 ### 1. Competitive Analysis
 [`competitive-analysis.md`](competitive-analysis.md) — готово (черновик 2026-08-29;
-цены/лицензии не верифицированы — поиск был недоступен, срез знаний май 2026)
+цены/лицензии не верифицированы — поиск был недоступен, срез знаний май 2026).
+Частично устарел после [ADR-0006](../adr/0006-saas-delivery-model-and-ai-native-source-of-truth.md): on-prem больше не дифференциатор.
 
 Продукты: Backstage (Spotify), Structurizr, IcePanel, OpsLevel, Port,
 Compass (Atlassian), плюс Cortex, Swimm, LeanIX кратко.
 
 Что изучено:
 - функциональность и ограничения
-- покрытие сценариев археон-архитектуры (дрейф, PR-гейт, on-prem)
+- покрытие сценариев Archon (дрейф, PR-гейт, on-prem)
 - наше уникальное преимущество (связка модель → аномалии → дрейф → каналы)
 
 Что осталось на ручную проверку:
@@ -31,17 +32,17 @@ Compass (Atlassian), плюс Cortex, Swimm, LeanIX кратко.
 
 - **Графовая база данных:** Выбрана связка PostgreSQL 16 + Apache AGE ([ADR-0003](../adr/0003-source-of-truth-and-tenant-isolation.md)). Реализует изоляцию Graph-per-Tenant (`tenant_<id>`) и стандартизированные openCypher-запросы.
 - **Векторное хранилище и оркестрация:** Векторный поиск RAG на базе Qdrant / pgvector; распределенные конвейеры под управлением Temporal Polyglot Workflows ([ADR-0007](../adr/0007-saas-process-topology-and-packaging.md)).
-- **AST-парсеры и детерминированное извлечение:** Двухконтурный конвейер со статическим анализом манифестов и AST (Tree-sitter) зафиксирован в [RFC: Гибридный контур анализа репозиториев](../architecture/rfc-hybrid-repository-analysis.md).
+- **Детерминированное извлечение:** Двухконтурный конвейер — детерминированный разбор манифестов (Слой 0, нативные парсеры без Tree-sitter) и LLM-семантика (Слой 1) — зафиксирован в [RFC: Гибридный контур анализа репозиториев](../architecture/rfc-hybrid-repository-analysis.md).
 - **Стек реализации:** Ядро платформы — Kotlin/JVM (`archon-core-service`), AI/LLM контур — Python (`archon-ai-service`), клиентский интерфейс — TypeScript/React (`archon-portal`). Детали — в [tech-stack.md](../architecture/tech-stack.md).
 
 ### 3. User Research
 
-**Desk-research Report** — [`desk-research-report.md`](desk-research-report.md) (in progress, ARCH-29 дорожка A)
+**Desk-research Report** — [`desk-research-report.md`](desk-research-report.md) (in progress, ARCH-29)
 
 Вердикты `confirmed / adjusted / dropped` по 18 гипотезам из competitive-analysis,
 business-value-analysis, ai-context-layer-research и user-journeys. Свежий срез
 Port Context Lake / OpsLevel Context Layer / Swimm pivot (2026-09-10). Закрывает
-гейт Фазы 0 без интервью; живые интервью (дорожка B) — усиление, не блокер.
+гейт Фазы 0 без интервью; живые интервью в скоуп не входят.
 
 **User Journeys** — [`user-journeys.md`](user-journeys.md) (готово, статус: гипотезы)
 
@@ -65,8 +66,6 @@ Port Context Lake / OpsLevel Context Layer / Swimm pivot (2026-09-10). Закр�
 
 **Целевые сегменты и роли:** зафиксированы в [`user-journeys.md`](user-journeys.md) и [`business-value-analysis.md`](business-value-analysis.md) (архитекторы, тимлиды, DevOps/SRE, онбординг, CISO).
 
-**Интервью (CustDev дорожка B):** качественные интервью с архитекторами и тимлидами для калибровки болей на этапе пилотов (не блокируют Фазу 0, валидированную через desk-research).
-
 ### 4. Market & Business Model
 
 **Business Value & Economics** — [`business-value-analysis.md`](business-value-analysis.md)
@@ -74,10 +73,17 @@ Port Context Lake / OpsLevel Context Layer / Swimm pivot (2026-09-10). Закр�
 - Сравнение себестоимости и маржинальности Self-hosted vs SaaS
 - Модели монетизации и ценообразование
 
+**Pricing** — [`pricing.md`](pricing.md) (черновик, ARCH-30): тарифы Free/Team/Enterprise, решения лида от 2026-11-07, логика токен-лимитов.
+
 **Delivery Model & AI Context Layer**
 - [`ai-context-layer-research.md`](ai-context-layer-research.md) — Archon как context layer для AI-агентов (MCP, pivot Swimm/Port)
 - [`iaas-to-saas-migration.md`](iaas-to-saas-migration.md) — миграция от CLI/IaaS к SaaS: Archon в нашей инфре, MCP, Web-UI, API
 - [`science-publication-ideas.md`](science-publication-ideas.md) — направления для научных и отраслевых публикаций (Knowledge Graph, MCP, multi-tenancy AGE)
+
+### 5. Ревью проекта
+
+- [`project-review-2026-11.md`](project-review-2026-11.md) — ревью идеи и архитектуры (2026-11-13): слабые места, противоречия в доках, предложение направления. Основа для черновиков [ADR-0009](../adr/0009-mvp-value-core-cross-repo-impact.md) и [ADR-0010](../adr/0010-mvp-minimal-stack-and-single-graph-owner.md).
+- [`pre-research.md`](pre-research.md) — первый набросок идеи и гипотез. Исторический документ, не актуален.
 
 ## Методология исследований
 
@@ -111,4 +117,4 @@ Port Context Lake / OpsLevel Context Layer / Swimm pivot (2026-09-10). Закр�
 
 ## Статус исследований
 
-Исследования Фазы 0 (Product & Technical Pre-research) завершены: ключевые развилки зафиксированы в архитектурных решениях (ADR-0001..0007) и отчете [`desk-research-report.md`](desk-research-report.md). Дальнейшие исследования проводятся в рамках задач Фазы 1 через issues с меткой `research`.
+Исследования Фазы 0 (Product & Technical Pre-research) завершены: ключевые развилки зафиксированы в архитектурных решениях (ADR-0001..0008) и отчете [`desk-research-report.md`](desk-research-report.md). Дальнейшие исследования проводятся в рамках задач Фазы 1 через issues с меткой `research`.

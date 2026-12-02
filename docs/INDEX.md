@@ -20,38 +20,45 @@
 - [ADR-0005: Граница скоупа и модель поставки](adr/0005-product-scope-and-delivery-model.md) — слой знаний, адаптеры (модель поставки заменена в ADR-0006)
 - [ADR-0006: Модель поставки Managed SaaS и AI-native Source of Truth](adr/0006-saas-delivery-model-and-ai-native-source-of-truth.md) — переход к Context-as-a-Service, MCP-сервер, Web-портал, API и Git Sync
 - [ADR-0007: Физическая топология процессов SaaS и упаковка модулей](adr/0007-saas-process-topology-and-packaging.md) — 3 сборочные единицы (Core, AI, Portal), оркестрация Temporal, Privacy-by-default
+- [ADR-0008: @xyflow/react и elkjs заменяют LikeC4](adr/0008-xyflow-replaces-likec4.md) — полный отказ от LikeC4, JSON-граф от BFF, холст на React Flow
+- [ADR-0009: Ядро ценности MVP](adr/0009-mvp-value-core-cross-repo-impact.md) — кросс-репозиторный impact analysis с доказательствами, сужение скоупа Фазы 1 (Proposed, не принят)
+- [ADR-0010: Минимальный стек MVP и единый владелец графа](adr/0010-mvp-minimal-stack-and-single-graph-owner.md) — аддендум к ADR-0007: урезанная инфраструктура, граф только через ядро, Слой 0 на Python (Proposed, не принят)
 - [ADR Template](adr/TEMPLATE.md) — шаблон для новых ADR
 
 ## Архитектура системы
 
 - [Product Overview](architecture/product-overview.md) — что видит пользователь: ключевые каналы (MCP, Web, API, Git Sync), 5 блоков, сценарии
 - [Physical Deployment & Topology](architecture/deployment.md) — физическая топология процессов, сетевой периметр, конвейер Temporal и изоляция данных
-- [Tech Stack Proposal](architecture/tech-stack.md) — предлагаемый технологический стек (Go vs Kotlin, библиотеки, инфраструктура)
+- [Tech Stack](architecture/tech-stack.md) — технологический стек (Kotlin/JVM + Python, библиотеки, инфраструктура)
 - [Architecture Overview](architecture/README.md) — высокоуровневая архитектура
-- [Code-to-Architecture Milestone](architecture/code-to-architecture.md) — веха проектирования контура автоматического извлечения и LikeC4-визуализации
+- [Code-to-Architecture Milestone](architecture/code-to-architecture.md) — веха проектирования контура автоматического извлечения и xyflow-визуализации
 - [RFC: Hybrid Repository Analysis Pipeline](architecture/rfc-hybrid-repository-analysis.md) — концепция и пайплайн гибридного анализа кода (детерминированный + LLM)
+- [RFC: Architecture Canvas on React Flow](architecture/rfc-architecture-canvas-react-flow.md) — замена LikeC4 на @xyflow/react + elkjs: архитектура холста, кастомные узлы дрейфа и JSON API
 - [Data Model](architecture/data-model.md) — модель данных Knowledge Graph
 - [Extraction Contract v1.0](architecture/contracts/README.md) — канонический контракт контура извлечения (JSON Schema, Pydantic DTO, Kotlin-спека, валидация)
 - [Modules Registry](architecture/modules/README.md) — реестр модулей (коды, статусы, ссылки)
 - [Open Questions](architecture/open-questions.md) — открытые проектные вопросы (кандидаты в ADR)
-- [Prototypes & Dumps](architecture/prototypes/README.md) — прототипы и дампы: разбор archmap, Extraction Contract v1.0, промпты и генератор LikeC4
+- [Prototypes & Dumps](architecture/prototypes/README.md) — прототипы и дампы: разбор archmap, Extraction Contract v1.0, промпты и архивный генератор LikeC4 (не развивается, ADR-0008)
 - [Sample Architecture](architecture/sample-architecture.md) — эталонная тестовая архитектура (Golden Dataset для PoC и тестов)
 - [Mocks & Fixtures Registry](architecture/mocks-and-fixtures.md) — единый реестр моков, фикстур и тестовых данных (Extraction Contract, FastMCP, Apache AGE, Golden Dataset)
-- [Design Specifications](design/README.md) — реестр технических заданий на дизайн витрины (каталог, паспорт, инбокс, LikeC4)
+- [Design Specifications](design/README.md) — реестр технических заданий на дизайн витрины (каталог, паспорт, инбокс, карта архитектуры)
 
 ## Research & Analysis
 
 - [Research Index](research/README.md) — план исследований
 
-- [Competitive Analysis](research/competitive-analysis.md) — Backstage/Port/OpsLevel/Compass/Structurizr/IcePanel (+ Cortex/Swimm/LeanIX кратко); ниша Archon — drift доки-код (черновик 2026-08-29)
+- [Project Review 2026-11](research/project-review-2026-11.md) — ревью идеи и архитектуры: слабые места, противоречия в доках, предложение направления (основа для ADR-0009 и ADR-0010)
+- [Competitive Analysis](research/competitive-analysis.md) — Backstage/Port/OpsLevel/Compass/Structurizr/IcePanel (+ Cortex/Swimm/LeanIX кратко); черновик 2026-08-29, частично устарел после ADR-0006
 - [User Journeys](research/user-journeys.md) — сквозные сценарии как тесты декомпозиции (+ дефекты F1-F9)
 - [Decomposition Adversarial Review](research/decomposition-adversarial.md) — 12 атак на границы модулей, вердикты, пересмотренная декомпозиция (OQ-11..OQ-17)
 - [Decomposition Revalidation](research/decomposition-revalidation.md) — повторный прогон шести сценариев по ревизии 1 (подтверждения, новые находки F10-F12)
 - [Desk-research Report](research/desk-research-report.md) — вердикты по гипотезам ценности: карта 18 гипотез, свежий срез Port/OpsLevel/Swimm, распределение по команде (in progress, ARCH-29)
 - [Business Value Analysis](research/business-value-analysis.md) — оценка ценности функций, экономика, цены конкурентов, продуктовые дырки (черновик 2026-09-03)
+- [Pricing](research/pricing.md) — тарифы Free/Team/Enterprise и логика токен-лимитов Managed SaaS (черновик, ARCH-30)
 - [AI Context Layer Research](research/ai-context-layer-research.md) — Archon как context layer для AI-агентов: Port/OpsLevel/Swimm pivot, MCP, docs-as-code vs wiki (черновик 2026-09-03)
 - [IaaS → SaaS Migration](research/iaas-to-saas-migration.md) — эволюция модели поставки: от CLI/IaaS к SaaS и Context-as-a-Service (черновик 2026-09-03)
 - [Science Publication Ideas](research/science-publication-ideas.md) — направления для научных и отраслевых публикаций (экстракция, MCP, AGE multi-tenancy)
+- [Pre-research](research/pre-research.md) — первый набросок идеи и гипотез (исторический документ, не актуален)
 
 ## Гайды
 
@@ -80,5 +87,5 @@
 
 ---
 
-**Обновлено:** 2026-10-11
+**Обновлено:** 2026-11-13
 

@@ -31,9 +31,11 @@
 | **Протокол для AI-агентов** | **MCP (Model Context Protocol)** | JSON-RPC 2.0 поверх SSE / HTTP для прямой интеграции с Cursor, Copilot Workspace, Claude Desktop. |
 | **Песочницы для анализа кода** | **Эфемерные контейнеры (gVisor / K8s)** | Изолированное клонирование и парсинг кода клиентов с гарантированным удалением после извлечения фактов. |
 | **Политики архитектуры** | **Open Policy Agent (OPA / Rego)** | Индустриальный стандарт декларативных архитектурных инвариантов и проверок. |
-| **Рендеринг C4-диаграмм** | **LikeC4 / React Flow** | Декларативное описание C4-архитектуры и рендеринг интерактивных масштабируемых схем в портале. |
+| **Рендеринг C4-диаграмм** | **@xyflow/react (React Flow v12) + elkjs** | Интерактивный холст C4-схем в портале: авто-раскладка, кастомные узлы и индикаторы дрейфа ([ADR-0008](../adr/0008-xyflow-replaces-likec4.md)). |
 | **SSO / Управление доступом** | **Keycloak / SaaS Auth Gateway** | GitHub/GitLab OAuth для привязки репо, корпоративный SSO (OIDC/SAML) и генерация scoped токенов для MCP. |
 | **Хранилище секретов** | **HashiCorp Vault / Cloud KMS** | Безопасное хранение токенов интеграций GitHub App и ключей клиентов. |
+
+> **Примечание (2026-11-13).** NATS JetStream в топологии [ADR-0007](../adr/0007-saas-process-topology-and-packaging.md) и [`deployment.md`](deployment.md) не используется: шаги конвейера связывает Temporal. Какие компоненты из таблицы нужны в MVP, а какие откладываются — предмет черновика [ADR-0010](../adr/0010-mvp-minimal-stack-and-single-graph-owner.md) (Proposed, не принят).
 
 ---
 
@@ -71,11 +73,11 @@ Go из основного стека убираем. Допуск только 
 
 ### Блок «Витрина» (Showcase)
 * **`portal` (Веб-портал):**
-  * **Стек:** TypeScript, React, Next.js / Vite, Tailwind CSS, shadcn/ui.
-  * **Библиотеки:** `@likec4/core` / `@likec4/diagrams` (интерактивные графы C4), TanStack Query (кэш данных), TanStack Table.
+  * **Стек:** TypeScript, React 18+, Vite, Tailwind CSS, shadcn/ui; Fastify BFF.
+  * **Библиотеки:** `@xyflow/react` + `elkjs` (интерактивные графы C4), TanStack Query (кэш данных), TanStack Table.
   * **Функционал:** Интерактивные C4-диаграммы, Spec-Drift Monitor, Knowledge Graph Explorer, Assurance Inbox.
 * **`mcp-server` (Шлюз контекста для AI-агентов):**
-  * **Стек:** Kotlin (или TypeScript / Python с официальным MCP SDK).
+  * **Стек:** Python (FastMCP) в составе `archon-ai-service` на этапе MVP ([ADR-0007](../adr/0007-saas-process-topology-and-packaging.md)); при масштабировании — перенос в `archon-core-service`.
   * **Протокол:** Model Context Protocol (JSON-RPC 2.0 поверх SSE / HTTP). Отдача нормализованных контрактов, топологии и архитектурных инвариантов агентам в Cursor, Copilot, Claude Desktop.
 * **`pr-bot` и Docs-as-Code Engine (Git Sync):**
   * **Стек:** Kotlin (Spring Boot 3 / Micronaut / Ktor).
@@ -103,7 +105,7 @@ Go из основного стека убираем. Допуск только 
   * **Стек:** Kotlin + OPA.
   * **Библиотеки:** Open Policy Agent (in-process evaluation через OPA REST / sidecar).
 * **`drift` (Детектор расхождений доков и кода):**
-  * **Стек:** Python (FastAPI / Celery воркер).
+  * **Стек:** структурный дрейф — Kotlin в `archon-core-service`; семантический — Python, Temporal-воркер в `archon-ai-service` ([ADR-0007](../adr/0007-saas-process-topology-and-packaging.md), [`drift.md`](modules/drift.md)).
   * **Библиотеки:** LlamaIndex / LangChain, sentence-transformers, интеграция с локальными LLM (vLLM / Ollama / OpenAI-compatible).
 
 ### Блок «Фабрика» (Factory)
@@ -117,6 +119,7 @@ Go из основного стека убираем. Допуск только 
   * **Стек:** Kotlin. Для мультиязычного парсинга (Tree-sitter) — при необходимости выносим Tree-sitter в маленький sidecar (Rust/Python/Go) за gRPC/HTTP, ядро остаётся на Kotlin.
   * **Перспектива (OQ-23):** База для компиляции легковесного CLI-сканера (`archon-scanner`) для разбора кода в закрытых корпоративных контурах.
   * **Библиотеки:** JavaParser / Kotlin PSI / ANTLR для JVM-языков; Tree-sitter, OpenAPI parser, YAML/JSON Schema validators.
+  * **Расхождение:** [RFC гибридного анализа](rfc-hybrid-repository-analysis.md) (Accepted) описывает Слой 0 как разбор манифестов нативными парсерами без Tree-sitter, с PoC на Python. Язык и состав парсеров MVP — предмет черновика [ADR-0010](../adr/0010-mvp-minimal-stack-and-single-graph-owner.md) (Proposed, не принят).
 * **`interpret` (Семантический анализатор документации):**
   * **Стек:** Python.
   * **Библиотеки:** Unstructured.io (парсинг markdown/docx/pdf), LlamaIndex (RAG), Pydantic (валидация JSON-схем ответов LLM).
