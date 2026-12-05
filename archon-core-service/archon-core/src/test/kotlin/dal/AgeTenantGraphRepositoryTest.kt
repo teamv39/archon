@@ -61,6 +61,18 @@ class AgeTenantGraphRepositoryTest {
         assertEquals("order-service/external:auth-db", finding.externalSystemKey)
         assertEquals("PostgreSQL/TCP", finding.technology)
         assertEquals(listOf("src/main/resources/application-prod.yaml"), finding.evidenceFiles)
+
+        val authDbUncertainties =
+            jdbcTemplate.queryForObject(
+                "SELECT u FROM ag_catalog.cypher('tenant_ecommerce', \$cypher\$ MATCH (:Product)-[:REFERENCES]->(e:ExternalSystem {key: 'order-service/external:auth-db'}) RETURN e.uncertainties \$cypher\$) AS (u agtype);",
+            ) { rs, _ -> rs.getString("u") }
+        assertTrue(authDbUncertainties!!.contains("external_systems[4].owner"))
+
+        val relUncertainties =
+            jdbcTemplate.queryForObject(
+                "SELECT u FROM ag_catalog.cypher('tenant_ecommerce', \$cypher\$ MATCH (:Container)-[r:DEPENDS_ON {id: 'rel-order-authdb'}]->(:ExternalSystem) RETURN r.uncertainties \$cypher\$) AS (u agtype);",
+            ) { rs, _ -> rs.getString("u") }
+        assertTrue(relUncertainties!!.contains("relationships[5].confidence"))
     }
 
     @Test
