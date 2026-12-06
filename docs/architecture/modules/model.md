@@ -35,6 +35,10 @@
 
 Сборочная единица **`archon-core-service`** (Kotlin / JVM) согласно [ADR-0007](../../adr/0007-saas-process-topology-and-packaging.md) и [`deployment.md`](../deployment.md). Модуль инкапсулирует слой доступа к данным (DAL) для PostgreSQL 16 + Apache AGE и исполняется внутри процессов бэкенда и воркера Temporal.
 
+Текущая реализация в `archon-core-service/archon-core`:
+- `com.v39a.contract` — Kotlin DTO и строгая валидация Extraction Contract v1.0 (`ExtractionContract`, `ContractJson`).
+- `com.v39a.dal` — `GraphModelMapper` (составные `key`, трансляция `uncertainties`) и `AgeTenantGraphRepository` (транзакционная загрузка через `JdbcTemplate` + `ag_catalog.cypher`). Подробности каркаса — в [`tech-stack.md`](../tech-stack.md#базовая-архитектура-archon-core-service).
+
 ## Открытые вопросы
 
 - Детали постоянных ссылок и гарантия свежести графа (F2/F3).

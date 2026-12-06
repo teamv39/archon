@@ -57,6 +57,19 @@
 - **Рантайм:** JDK 21 (LTS)
 - **Сборка:** Gradle (Kotlin DSL), модуль `archon-core-service/archon-core/build.gradle.kts`
 
+### Базовая архитектура `archon-core-service`
+
+Базовый каркас сервиса в `archon-core-service/archon-core` устроен так, чтобы логические модули из ADR-0004 развивались как пакеты внутри одной сборочной единицы без ORM-связности:
+- **Структура пакетов (`com.v39a.*`):**
+  - `com.v39a.ArchonCore` — точка входа Spring Boot.
+  - `com.v39a.contract` — чистые DTO и валидация `ExtractionContract` на `kotlinx.serialization` (`ContractJson`: `ignoreUnknownKeys = false`, `explicitNulls = false`, `encodeDefaults = true`), без зависимостей от Spring и БД.
+  - `com.v39a.dal` — чистый маппер `GraphModelMapper` (композитные ключи, резолв `uncertainties`) и репозиторий `AgeTenantGraphRepository`.
+  - Следующие модули ядра (`resolve`, `policies`, `export`, `assurance` и др.) добавляются как пакеты `com.v39a.<module>`.
+- **Доступ к PostgreSQL + Apache AGE:** `JdbcTemplate` (без JPA/Hibernate). Запросы к графу идут через `ag_catalog.cypher('tenant_<id>', $cypher$...$cypher$, ?)`, параметры передаются как `PGobject(type = "agtype")` из `kotlinx.serialization`.
+- **Инициализация сессии AGE:** `hikari.connection-init-sql` в `application.yml` выполняет `LOAD 'age'; SET search_path = ag_catalog, "$user", public;`, а `schema.sql` гарантирует `CREATE EXTENSION IF NOT EXISTS age;`.
+- **Транзакционность:** `@Transactional` на границе записи в граф (`ingest` / `ingestJson`) — невалидные ссылки проверяются в маппере до SQL, сбой вставки откатывает всю загрузку.
+- **Тестовый контур:** быстрые unit-тесты парсинга и маппинга + интеграционные тесты на Testcontainers (`apache/age:release_PG16_1.5.0`, `@Testcontainers(disabledWithoutDocker = true)`).
+
 ### GraalVM — после MVP
 
 GraalVM / native-image пробуем **после готовности основного функционала**, как оптимизацию сервисов (быстрый старт, меньше памяти в K8s). На старте не блокируемся на нём.
