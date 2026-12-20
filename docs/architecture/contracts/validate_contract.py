@@ -41,6 +41,11 @@ def check(name: str, ok: bool, detail: str = "") -> None:
 
 def main() -> int:
     parser = argparse.ArgumentParser()
+    parser.add_argument(
+        "file",
+        nargs="?",
+        help="опциональный путь к JSON-файлу контракта или IngestPayload (с полем extraction)",
+    )
     parser.add_argument("--schema-only", action="store_true",
                         help="только метасхема и синтаксис, без фикстуры")
     args = parser.parse_args()
@@ -59,6 +64,44 @@ def main() -> int:
     validator = Draft202012Validator(schema, format_checker=Draft202012Validator.FORMAT_CHECKER)
 
     if args.schema_only:
+        return 0
+
+    if args.file:
+        target_path = Path(args.file)
+        loaded = json.loads(target_path.read_text(encoding="utf-8"))
+        if isinstance(loaded, dict) and "extraction" in loaded and "$schema_version" not in loaded:
+            print(f"INFO  Обнаружен IngestPayload — проверяю поле extraction из {target_path.name}")
+            fixture = loaded["extraction"]
+        else:
+            fixture = loaded
+
+        errors = sorted(validator.iter_errors(fixture), key=lambda e: list(e.path))
+        check(
+            f"{target_path.name} против схемы",
+            not errors,
+            "; ".join(e.message[:80] for e in errors[:3]) if errors else "",
+        )
+        try:
+            from extraction_v1 import ExtractionContract
+
+            contract = ExtractionContract.model_validate(fixture)
+            rt = json.loads(contract.model_dump_json(by_alias=True, exclude_none=True))
+            rt_errors = list(validator.iter_errors(rt))
+            check(
+                "Round-trip Pydantic -> JSON Schema",
+                not rt_errors,
+                rt_errors[0].message[:100] if rt_errors else "",
+            )
+        except ImportError:
+            print("SKIP  Round-trip (pydantic не установлен)")
+        except Exception as e:  # noqa: BLE001
+            check("Round-trip Pydantic -> JSON Schema", False, str(e)[:100])
+
+        print()
+        if failures:
+            print(f"ИТОГ: {len(failures)} провал(ов): {', '.join(failures)}")
+            return 1
+        print("ИТОГ: все проверки пройдены")
         return 0
 
     # --- 2. Фикстура --------------------------------------------------------
