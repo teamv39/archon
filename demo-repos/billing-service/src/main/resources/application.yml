@@ -1,0 +1,17 @@
+spring:
+  application:
+    name: billing-service
+  datasource:
+    url: jdbc:postgresql://billing-db:5432/billing
+    username: billing_app
+
+kafka:
+  topics:
+    publish: order.paid
+
+integrations:
+  order:
+    url: http://order-service:8081
+  auth-db:
+    # Намеренный дефект Shared Database для демонстрации
+    url: jdbc:postgresql://auth-db:5432/auth

@@ -1,0 +1,13 @@
+spring:
+  application:
+    name: order-service
+  datasource:
+    url: jdbc:postgresql://order-db:5432/orders
+    username: order_app
+
+integrations:
+  billing:
+    url: http://billing-service:8082
+  auth-db:
+    # Намеренный дефект Shared Database для демонстрации
+    url: jdbc:postgresql://auth-db:5432/auth

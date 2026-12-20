@@ -1,0 +1,32 @@
+[build-system]
+requires = ["hatchling>=1.25"]
+build-backend = "hatchling.build"
+
+[project]
+name = "archon-ai-service"
+version = "0.1.0"
+description = "Archon Track 3: Layer 0 deterministic extractor, thin HTTP FastMCP server, and Markdown CLI report."
+requires-python = ">=3.12"
+dependencies = [
+    "pydantic>=2.10",
+    "jsonschema>=4.23",
+    "pyyaml>=6.0",
+    "httpx>=0.28",
+    "fastmcp>=2.0",
+]
+
+[dependency-groups]
+dev = [
+    "pytest>=8.0",
+    "pytest-asyncio>=0.24",
+]
+
+[project.scripts]
+archon-ai = "archon_ai.cli:main"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/archon_ai"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+asyncio_mode = "auto"

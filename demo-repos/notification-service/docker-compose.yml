@@ -1,0 +1,10 @@
+services:
+  notification-api:
+    build: .
+    image: acme/notification-api:1.0.0
+    ports:
+      - "8083:8083"
+    environment:
+      ORDER_SERVICE_URL: http://order-service:8081
+      KAFKA_CONSUME_TOPIC: order.paid
+      KAFKA_PRODUCER_SERVICE: billing-service

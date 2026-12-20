@@ -1,0 +1,19 @@
+openapi: 3.1.0
+info:
+  title: Billing Service API
+  version: 1.0.0
+paths:
+  /api/v1/invoices:
+    post:
+      operationId: createInvoice
+      summary: Создать инвойс на оплату заказа
+      responses:
+        "201":
+          description: Инвойс создан
+  /api/v1/invoices/{id}:
+    get:
+      operationId: getInvoice
+      summary: Получить статус инвойса
+      responses:
+        "200":
+          description: Данные инвойса
