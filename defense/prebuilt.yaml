@@ -1,0 +1,4 @@
+services:
+  core:
+    build:
+      dockerfile: archon-core-service/Dockerfile.runtime
