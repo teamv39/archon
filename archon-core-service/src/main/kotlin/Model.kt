@@ -33,7 +33,8 @@ data class Input(
 
 @Serializable
 data class Edge(val source: String, val target: String, val label: String,
-                val protocol: String, val evidence_files: List<String>)
+                val protocol: String, val evidence_files: List<String>,
+                val kind: RelationshipKind = RelationshipKind.API_CALL)
 
 fun resolve(inputs: List<Input>): List<Edge> {
     val products = inputs.associateBy { it.id }
@@ -55,7 +56,7 @@ fun resolve(inputs: List<Input>): List<Edge> {
                 RelationshipKind.EVENT -> target.topics.singleOrNull { it == label }
                 else -> null
             } ?: return@mapNotNull null
-            Edge(input.id, target.id, key, r.technology ?: if (r.kind == RelationshipKind.EVENT) "Kafka" else "HTTP", r.evidenceFiles)
+            Edge(input.id, target.id, key, r.technology ?: if (r.kind == RelationshipKind.EVENT) "Kafka" else "HTTP", r.evidenceFiles, r.kind)
         }
     }.distinct()
 }
@@ -153,24 +154,57 @@ data class Snapshot(val inputs: List<Input>, val edges: List<Edge>) {
         }
     }
 
-    fun diagram() = buildJsonObject {
-        put("viewId", "containers")
-        put("title", "Зависимости сервисов")
+    fun diagram(level: String) = buildJsonObject {
+        require(level == "context" || level == "container")
+        val context = level == "context"
+        fun nodeId(slug: String) = if (context) "product:$slug" else "container:$slug"
+        val revision = UUID.nameUUIDFromBytes(json.encodeToString(inputs).toByteArray())
+        put("\$schema_version", "1.0")
+        put("viewId", "tenant_demo-$level")
+        put("level", level)
+        put("revision", revision.toString().take(12))
+        put("title", if (context) "Контекст продуктов" else "Зависимости сервисов")
         putJsonArray("nodes") {
             inputs.forEach { input -> addJsonObject {
-                put("id", input.id)
-                put("title", input.extraction.product.name)
-                put("type", "service")
-                put("driftStatus", status(input.id))
+                val product = input.extraction.product
+                val ids = findings.filter { it["serviceId"] == JsonPrimitive(input.id) }.map { it.getValue("id") }
+                put("id", nodeId(input.id))
+                put("type", if (context) "system" else "service")
+                putJsonObject("data") {
+                    put("title", product.name)
+                    put("role", if (context) "product" else "container")
+                    if (context) put("expanded", false) else put("kind", "service")
+                    put("technology", input.extraction.repository.primaryLanguage)
+                    put("description", product.businessDescription ?: product.techDescription)
+                    put("owner", product.teamName)
+                    put("evidenceFiles", json.encodeToJsonElement(product.evidenceFiles))
+                    put("driftCount", ids.size)
+                    put("status", status(input.id))
+                    put("needsReview", false)
+                    putJsonArray("reviewReasons") {}
+                    put("findingIds", JsonArray(ids))
+                }
             } }
         }
         putJsonArray("edges") {
-            edges.forEach { edge -> addJsonObject {
-                put("source", edge.source)
-                put("target", edge.target)
-                put("label", edge.label)
-                put("protocol", edge.protocol)
-                put("isDrift", edge.target in drift)
+            edges.forEachIndexed { index, edge -> addJsonObject {
+                put("id", "edge-$index")
+                put("source", nodeId(edge.source))
+                put("target", nodeId(edge.target))
+                put("type", "dependency")
+                putJsonObject("data") {
+                    put("label", edge.label)
+                    put("protocol", edge.protocol)
+                    put("kinds", json.encodeToJsonElement(listOf(edge.kind)))
+                    put("isGhost", false)
+                    put("confidence", JsonNull)
+                    put("needsReview", false)
+                    putJsonArray("reviewReasons") {}
+                    put("evidenceFiles", json.encodeToJsonElement(edge.evidence_files))
+                    putJsonArray("findingIds") {}
+                    put("lifted", false)
+                    putJsonArray("relationshipIds") {}
+                }
             } }
         }
     }

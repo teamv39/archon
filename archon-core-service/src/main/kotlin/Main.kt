@@ -59,7 +59,7 @@ fun main() {
                     val input = data.inputs.find { it.id == call.parameters["id"] }
                     if (input == null) call.respond(HttpStatusCode.NotFound) else call.send(data.service(input))
                 }
-                get("/diagrams/c4") { call.send(snapshot().diagram()) }
+                get("/diagrams/c4") { call.send(snapshot().diagram(call.request.queryParameters["level"] ?: "container")) }
                 get("/findings") {
                     val query = call.request.queryParameters
                     call.send(snapshot().findings.filter { finding ->

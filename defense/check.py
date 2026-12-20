@@ -67,7 +67,12 @@ def check():
         request("/ingest", item)
     assert len(request("/services")) == 3
     assert not request("/findings")
-    assert len(request("/diagrams/c4")["edges"]) == 2
+    for level in ["context", "container"]:
+        canvas = request("/diagrams/c4?level=" + level)
+        assert canvas["level"] == level and len(canvas["edges"]) == 2
+        assert all(node["data"]["status"] == "in_sync" for node in canvas["nodes"])
+        assert all(edge["data"]["evidenceFiles"] for edge in canvas["edges"])
+    request("/diagrams/c4?level=bad", expected=400)
     route = "/impact?product=billing-service"
     assert len(request(route)["dependents"]) == 1
     assert request(route + "&depth=5")["dependents"][-1]["path"] == [NOTIFY, ORDER, BILLING]

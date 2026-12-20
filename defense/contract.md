@@ -64,6 +64,6 @@
 
 - `GET /findings?serviceId=billing-service` возвращает массив. Для отчёта бери `title`, `severity`, `evidence.verdict` и `evidence_files`. Дополнительные фильтры — `status` и `severity`.
 - `GET /services/billing-service` возвращает объект с массивами `contracts`, `endpoints`, `outgoingCalls` и строкой `driftStatus`.
-- `GET /services` возвращает массив паспортов. `GET /diagrams/c4` возвращает `viewId`, `title`, `nodes`, `edges`.
+- `GET /services` возвращает массив паспортов. `GET /diagrams/c4` принимает `level=container` (по умолчанию) или `level=context` и возвращает Canvas v1.0 с полями `$schema_version`, `viewId`, `level`, `revision`, `title`, `nodes`, `edges`. Атрибуты узлов и рёбер находятся в `data`. Для демо один продукт соответствует одному сервису. Карта охватывает весь стенд.
 
 Примеры для трёх сервисов можно вывести из корня проекта командой `python3 -c 'from defense.check import examples; import json; print(json.dumps(examples(),ensure_ascii=False,indent=2))'`.
