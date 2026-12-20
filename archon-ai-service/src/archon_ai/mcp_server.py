@@ -72,7 +72,7 @@ def create_mcp_server(client: CoreHttpClient | None = None) -> FastMCP:
 
         Args:
             service_id: Service slug (e.g. "billing-service").
-            endpoint: Optional path filter (e.g. "/api/v1/invoices").
+            endpoint: Optional exact path filter (e.g. "/api/v1/invoices").
         """
         try:
             service = core.get_service(service_id)
@@ -85,8 +85,7 @@ def create_mcp_server(client: CoreHttpClient | None = None) -> FastMCP:
             matched = [
                 c
                 for c in contracts
-                if str(c.get("endpoint", "")).rstrip("/") == normalized
-                or normalized in str(c.get("endpoint", ""))
+                if (str(c["endpoint"]).rstrip("/") or "/") == normalized
             ]
             return _dumps(
                 {
