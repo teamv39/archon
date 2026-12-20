@@ -1,0 +1,17 @@
+plugins {
+    id 'org.jetbrains.kotlin.jvm' version '2.1.10'
+    id 'org.jetbrains.kotlin.plugin.serialization' version '2.1.10'
+    id 'application'
+}
+repositories { mavenCentral() }
+dependencies {
+    ['netty','cors','status-pages'].each {
+        implementation "io.ktor:ktor-server-${it}:3.1.1"
+    }
+    implementation 'org.jetbrains.kotlinx:kotlinx-serialization-json:1.8.0'
+    implementation 'org.postgresql:postgresql:42.7.5'
+    implementation 'com.networknt:json-schema-validator:1.5.6'
+    implementation 'org.slf4j:slf4j-simple:2.0.16'
+    testImplementation 'org.jetbrains.kotlin:kotlin-test-junit:2.1.10'
+}
+application { mainClass = 'MainKt' }

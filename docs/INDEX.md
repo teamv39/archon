@@ -7,6 +7,7 @@
 - [README.md](README.md) — введение в структуру документации
 - [ROADMAP.md](ROADMAP.md) — план развития проекта по фазам
 - [mvp-sprint-plan.md](mvp-sprint-plan.md) — план Minimal-MVP к защите (19–24 декабря 2026, Kotlin + Python + Portal)
+- [Стенд защиты](../defense/README.md) и [контракт инжеста](../defense/contract.md)
 - [DEVELOPMENT.md](DEVELOPMENT.md) — процессы разработки и workflow
 - [../AGENTS.md](../AGENTS.md) — инструкция для агентных LLM, работающих с репозиторием
 - [../LICENSE](../LICENSE) — открытая лицензия проекта (Apache License 2.0)
