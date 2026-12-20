@@ -44,6 +44,14 @@ SAMPLE_SERVICES = [
                 "protocol": "HTTP",
                 "description": "billing-service/openapi.yaml:7",
                 "docStatus": "DOCUMENTED",
+            },
+            {
+                "service": "billing-service",
+                "endpoint": "/api/v1/invoices/{id}",
+                "method": "GET",
+                "protocol": "HTTP",
+                "description": "billing-service/openapi.yaml:14",
+                "docStatus": "DOCUMENTED",
             }
         ],
     },
@@ -177,7 +185,12 @@ async def test_fastmcp_tools_and_resources() -> None:
                 {"service_id": "billing-service", "endpoint": "/api/v1/invoices"},
             )
             contract = json.loads(contract_res.content[0].text)
-            assert contract["contracts"][0]["method"] == "POST"
+            assert [c["method"] for c in contract["contracts"]] == ["POST"]
+            for path, count in [("/api/v1/invoices/", 1), ("/api/v1/inv", 0), ("/", 0)]:
+                result = await session.call_tool(
+                    "get_service_contract", {"service_id": "billing-service", "endpoint": path}
+                )
+                assert len(json.loads(result.content[0].text)["contracts"]) == count
 
             missing_res = await session.call_tool(
                 "get_service_contract", {"service_id": "missing"}
