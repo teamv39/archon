@@ -252,7 +252,27 @@ def find_schema_path(override: str | Path | None = None) -> Path:
 @lru_cache(maxsize=4)
 def _load_validator(schema_path: str) -> Draft202012Validator:
     schema = json.loads(Path(schema_path).read_text(encoding="utf-8"))
-    return Draft202012Validator(schema, format_checker=FormatChecker())
+    checker = FormatChecker()
+
+    @checker.checks("date-time", ValueError)
+    def _check_rfc3339_datetime(instance: object) -> bool:
+        if not isinstance(instance, str):
+            return True
+        if "T" not in instance and "t" not in instance:
+            return False
+        parsed = datetime.fromisoformat(instance)
+        return parsed.tzinfo is not None
+
+    return Draft202012Validator(schema, format_checker=checker)
+
+
+class SchemaValidationError(ValueError):
+    """Raised when an Extraction Contract JSON document fails Draft 2020-12 validation."""
+
+    def __init__(self, path: str, detail: str) -> None:
+        self.path = path
+        self.detail = detail
+        super().__init__(f"Schema Validation Error at {path}: {detail}")
 
 
 def validate_extraction_schema(
@@ -261,4 +281,8 @@ def validate_extraction_schema(
 ) -> None:
     path = find_schema_path(schema_path)
     validator = _load_validator(str(path))
-    validator.validate(extraction)
+    errors = sorted(validator.iter_errors(extraction), key=lambda e: list(e.absolute_path))
+    if errors:
+        first = errors[0]
+        error_path = ".".join(str(part) for part in first.absolute_path) or "$root"
+        raise SchemaValidationError(error_path, first.message)
