@@ -58,5 +58,15 @@ uv run archon-ai mcp --transport stdio
 
 ```bash
 cd archon-ai-service
+# Контрактные и юнит-тесты (без Docker)
+uv run pytest -m "not integration" -v
+
+# Интеграционные тесты против живого стенда (PostgreSQL/AGE, Kotlin-ядро, FastMCP)
+# Предварительно: docker compose -f ../compose.defense.yaml up -d --wait db core ai
+ARCHON_INTEGRATION_REQUIRED=1 uv run pytest -m integration -v
+
+# Полный прогон (интеграционные тесты пропустятся, если стенд не запущен)
 uv run pytest -v
 ```
+
+Переменные окружения для интеграционных тестов: `ARCHON_CORE_URL` (по умолчанию `http://127.0.0.1:18080`), `ARCHON_DB_DSN` (по умолчанию `postgresql://postgres:defense@127.0.0.1:15455/archon`), `ARCHON_MCP_URL` (по умолчанию `http://127.0.0.1:8765/mcp`), `ARCHON_INTEGRATION_REQUIRED` (`1` — падать вместо skip при недоступном стенде).

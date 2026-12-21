@@ -30,6 +30,13 @@ FIXTURE_PATH = CONTRACT_DIR / "fixtures" / "sample-ecommerce.json"
 failures: list[str] = []
 
 
+def format_schema_error(error: object) -> str:
+    absolute_path = getattr(error, "absolute_path", ())
+    path = ".".join(str(part) for part in absolute_path) or "$root"
+    message = getattr(error, "message", str(error))
+    return f"Schema Validation Error at {path}: {message}"
+
+
 def check(name: str, ok: bool, detail: str = "") -> None:
     line = f"{'PASS' if ok else 'FAIL'}  {name}"
     if detail:
@@ -53,7 +60,7 @@ def main() -> int:
     # --- 1. Метасхема -------------------------------------------------------
     from jsonschema import Draft202012Validator
 
-    schema = json.loads(SCHEMA_PATH.read_text())
+    schema = json.loads(SCHEMA_PATH.read_text(encoding="utf-8"))
     try:
         Draft202012Validator.check_schema(schema)
         check("Метасхема Draft 2020-12", True)
@@ -75,11 +82,11 @@ def main() -> int:
         else:
             fixture = loaded
 
-        errors = sorted(validator.iter_errors(fixture), key=lambda e: list(e.path))
+        errors = sorted(validator.iter_errors(fixture), key=lambda e: list(e.absolute_path))
         check(
             f"{target_path.name} против схемы",
             not errors,
-            "; ".join(e.message[:80] for e in errors[:3]) if errors else "",
+            "; ".join(format_schema_error(e) for e in errors[:3]) if errors else "",
         )
         try:
             from extraction_v1 import ExtractionContract
@@ -105,10 +112,10 @@ def main() -> int:
         return 0
 
     # --- 2. Фикстура --------------------------------------------------------
-    fixture = json.loads(FIXTURE_PATH.read_text())
-    errors = sorted(validator.iter_errors(fixture), key=lambda e: list(e.path))
+    fixture = json.loads(FIXTURE_PATH.read_text(encoding="utf-8"))
+    errors = sorted(validator.iter_errors(fixture), key=lambda e: list(e.absolute_path))
     check("Фикстура против схемы", not errors,
-          "; ".join(e.message[:80] for e in errors[:3]) if errors else "")
+          "; ".join(format_schema_error(e) for e in errors[:3]) if errors else "")
 
     # --- 3. Round-trip через Pydantic ---------------------------------------
     try:
