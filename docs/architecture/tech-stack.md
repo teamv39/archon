@@ -49,15 +49,26 @@
 - **Temporal** имеет первоклассный Java/Kotlin SDK — для `runtime` это один из лучших вариантов.
 - Keycloak, OPA, Qdrant, Apache AGE — работают поверх REST/SQL, от языка не зависят.
 
-### Фреймворки — на выбор Паши
+### Фреймворки — выбор сделан: Spring Boot 4
 
-Приоритет Паши: **Spring Boot 3, Micronaut, на крайний случай Ktor**. Любой из них ок для Archon, архитектура не навязывает конкретный:
+Для основного бэкенда (`archon-core-service`) утвержден стек:
+- **Язык:** Kotlin 2.3.0
+- **Фреймворк:** Spring Boot 4.1.0
+- **Рантайм:** JDK 21 (LTS)
+- **Сборка:** Gradle (Kotlin DSL), модуль `archon-core-service/archon-core/build.gradle.kts`
 
-- **Micronaut + Kotlin** — быстрый старт, мало памяти, хорошо дружит с GraalVM native-image (удобно для пачки коротких job'ов на репо).
-- **Spring Boot 3** — если Паша на нём быстрее всего — берём Spring. Экосистема и интеграция с Temporal того стоят. Цена — больше RAM и медленнее старт, для долгих Temporal-воркеров не критично.
-- **Ktor** — лёгкий и функциональный, но DI/конфиг/метрики собираешь руками. Ок для API-слоя, больше ручной работы для остального.
+### Базовая архитектура `archon-core-service`
 
-Выбор конкретного фреймворка фиксируем отдельным решением Паши, стек это не ломает.
+Базовый каркас сервиса в `archon-core-service/archon-core` устроен так, чтобы логические модули из ADR-0004 развивались как пакеты внутри одной сборочной единицы без ORM-связности:
+- **Структура пакетов (`com.v39a.*`):**
+  - `com.v39a.ArchonCore` — точка входа Spring Boot.
+  - `com.v39a.contract` — чистые DTO и валидация `ExtractionContract` на `kotlinx.serialization` (`ContractJson`: `ignoreUnknownKeys = false`, `explicitNulls = false`, `encodeDefaults = true`), без зависимостей от Spring и БД.
+  - `com.v39a.dal` — чистый маппер `GraphModelMapper` (композитные ключи, резолв `uncertainties`) и репозиторий `AgeTenantGraphRepository`.
+  - Следующие модули ядра (`resolve`, `policies`, `export`, `assurance` и др.) добавляются как пакеты `com.v39a.<module>`.
+- **Доступ к PostgreSQL + Apache AGE:** `JdbcTemplate` (без JPA/Hibernate). Запросы к графу идут через `ag_catalog.cypher('tenant_<id>', $cypher$...$cypher$, ?)`, параметры передаются как `PGobject(type = "agtype")` из `kotlinx.serialization`.
+- **Инициализация сессии AGE:** `hikari.connection-init-sql` в `application.yml` выполняет `LOAD 'age'; SET search_path = ag_catalog, "$user", public;`, а `schema.sql` гарантирует `CREATE EXTENSION IF NOT EXISTS age;`.
+- **Транзакционность:** `@Transactional` на границе записи в граф (`ingest` / `ingestJson`) — невалидные ссылки проверяются в маппере до SQL, сбой вставки откатывает всю загрузку.
+- **Тестовый контур:** быстрые unit-тесты парсинга и маппинга + интеграционные тесты на Testcontainers (`apache/age:release_PG16_1.5.0`, `@Testcontainers(disabledWithoutDocker = true)`).
 
 ### GraalVM — после MVP
 
@@ -80,7 +91,7 @@ Go из основного стека убираем. Допуск только 
   * **Стек:** Python (FastMCP) в составе `archon-ai-service` на этапе MVP ([ADR-0007](../adr/0007-saas-process-topology-and-packaging.md)); при масштабировании — перенос в `archon-core-service`.
   * **Протокол:** Model Context Protocol (JSON-RPC 2.0 поверх SSE / HTTP). Отдача нормализованных контрактов, топологии и архитектурных инвариантов агентам в Cursor, Copilot, Claude Desktop.
 * **`pr-bot` и Docs-as-Code Engine (Git Sync):**
-  * **Стек:** Kotlin (Spring Boot 3 / Micronaut / Ktor).
+  * **Стек:** Kotlin 2.3.0 (Spring Boot 4.1.0).
   * **Интеграции:** GitHub App / GitLab Webhooks & REST/GraphQL API. Автоматическое создание PR с обновлением `AGENTS.md` и `.archon/` каталогов, проверка архитектурных инвариантов при мерже.
 * **`chat-bot` (Бот в мессенджерах):**
   * **Стек:** Kotlin (или Python-микросервис рядом с LLM, если удобнее для RAG).
@@ -138,7 +149,7 @@ Go из основного стека убираем. Допуск только 
 
 ## 5. Договорённости с Пашей (Core Backend Lead)
 
-1. **Фреймворк:** Фиксируем выбор между Spring Boot 3 / Micronaut / Ktor — любой ок, решает Паша исходя из скорости разработки.
+1. **Фреймворк и платформа:** Выбор зафиксирован: **Spring Boot 4.1.0**, **Kotlin 2.3.0**, **JDK 21 (LTS)** (сборка `archon-core-service/archon-core/build.gradle.kts`).
 2. **GraalVM:** Откладываем до пост-MVP оптимизации — не тратим время на старте.
 3. **Tree-sitter в `extract`:** Если понадобится парсить не-JVM языки — делаем sidecar, не тащим Go в ядро.
 4. **Go как исключение:** Держим в голове как запасной вариант на 1–2 срочных сервиса, не как второй язык бэкенда.
