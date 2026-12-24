@@ -1,0 +1,26 @@
+openapi: 3.1.0
+info:
+  title: Order Service API
+  version: 1.0.0
+paths:
+  /api/v1/orders:
+    post:
+      operationId: createOrder
+      summary: Создать заказ и выставить инвойс в billing-service
+      responses:
+        "201":
+          description: Заказ создан
+  /api/v1/orders/{id}:
+    get:
+      operationId: getOrder
+      summary: Получить заказ по идентификатору
+      responses:
+        "200":
+          description: Карточка заказа
+  /api/v1/orders/{id}/force:
+    delete:
+      operationId: forceDeleteOrder
+      summary: Принудительно удалить заказ (админ-ручка)
+      responses:
+        "204":
+          description: Заказ удален

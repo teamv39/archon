@@ -10,7 +10,7 @@
 
 ## Что делает
 
-- Хранит узлы и связи. Спецификация структуры графа и Cypher DDL — в `../sample-architecture.md` (раздел 5) и `../data-model.md`.
+- Хранит узлы и связи. Структура графа — в [`../data-model.md`](../data-model.md) (модель Extraction Contract). Сид из `../sample-architecture.md` (раздел 5) — модель PoC для бенчмарка.
 - Ведёт версии и историю: «что было на коммит X», чем граф в одной версии отличается от другой.
 - Даёт единый API для запросов: поиск, выборки, анализ влияния («что сломается, если поменять этот сервис»). Запросы формулируются в стандарте openCypher.
 - Даёт постоянные ссылки на любой элемент графа — чтобы из уведомления, отчёта или сообщения бота можно было перейти точно в нужное место.
@@ -34,6 +34,10 @@
 ## Форма деплоя
 
 Сборочная единица **`archon-core-service`** (Kotlin / JVM) согласно [ADR-0007](../../adr/0007-saas-process-topology-and-packaging.md) и [`deployment.md`](../deployment.md). Модуль инкапсулирует слой доступа к данным (DAL) для PostgreSQL 16 + Apache AGE и исполняется внутри процессов бэкенда и воркера Temporal.
+
+Текущая реализация в `archon-core-service/archon-core`:
+- `com.v39a.contract` — Kotlin DTO и строгая валидация Extraction Contract v1.0 (`ExtractionContract`, `ContractJson`).
+- `com.v39a.dal` — `GraphModelMapper` (составные `key`, трансляция `uncertainties`) и `AgeTenantGraphRepository` (транзакционная загрузка через `JdbcTemplate` + `ag_catalog.cypher`). Подробности каркаса — в [`tech-stack.md`](../tech-stack.md#базовая-архитектура-archon-core-service).
 
 ## Открытые вопросы
 

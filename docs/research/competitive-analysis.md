@@ -5,6 +5,13 @@
 > не верифицированы по первоисточникам. Перед любыми продуктовыми
 > решениями с опорой на цены/лицензии проверить вручную.
 
+> **Частично устарел.** Документ написан до перехода на Managed SaaS
+> ([ADR-0006](../adr/0006-saas-delivery-model-and-ai-native-source-of-truth.md)):
+> on-prem больше не дифференциатор, а открытый вопрос (OQ-23). Свежий срез
+> по Port / OpsLevel / Swimm и вердикты по гипотезам — в
+> [desk-research-report.md](desk-research-report.md). Тезисы "PR-гейт ни у
+> кого" (H-A2) и "on-prem востребован" (H-A3) там в статусе pending.
+
 Вопрос анализа: где Archon уникален, а где догоняет. Задача — не
 перечислить фичи конкурентов, а понять, что они принципиально не
 закрывают из Zero Drift.
@@ -138,7 +145,7 @@ on-prem/cloud; с упором на "architecture as code".
   (`extract` + `reconcile` + `model → portal`).
 
 Урок для Archon: Structurizr — формат/нотация, а не конкурент.
-`model` Archon должен уметь экспортировать в Structurizr DSL / LikeC4
+`model` Archon должен уметь экспортировать в Structurizr DSL / JSON-граф
 (как уже делает прототип `archmap`), а не спорить с ним.
 
 ### IcePanel
@@ -164,7 +171,7 @@ on-prem/cloud; с упором на "architecture as code".
 - **Cortex** — близок к OpsLevel/Port (SaaS IDP + scorecards), та же
   ниша каталог-governance, без drift доки-код.
 - **Swimm** — drift документации, но на уровне "код ↔ его доки"
-  (snippet sync), без архитектурного графа иgovernance.
+  (snippet sync), без архитектурного графа и governance.
 - **LeanIX / SAP LeanIX** — EA-платформа (enterprise architecture),
   каталог приложений/капабилити, без связи с кодом и без drift.
 - **Atlassian Rovo / AI-ассистенты** — чат над Confluence/Jira, но без
@@ -215,7 +222,7 @@ on-prem/cloud; с упором на "architecture as code".
 - `registry` + `sources` — делать совместимыми с Backstage
   catalog-info и Port blueprints на входе (миграция без переписывания
   YAML). Это снижает барьер внедрения.
-- `model` — внешний контракт: экспорт в Structurizr DSL / LikeC4
+- `model` — внешний контракт: экспорт в Structurizr DSL / JSON-граф
   обязателен с MVP (прототип `archmap` уже это делает).
 - `policies` — не повторять TechInsights/scorecards 1:1, а бить в
   структурные аномалии графа (циклы, shared DB, нарушение слоёв),

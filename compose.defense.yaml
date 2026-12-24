@@ -1,0 +1,59 @@
+name: archon-defense
+services:
+  db:
+    image: archon-postgres-age:16-1.5.0
+    build:
+      context: .
+      dockerfile: scripts/Dockerfile
+    environment:
+      POSTGRES_PASSWORD: defense
+      POSTGRES_DB: archon
+    command: ["postgres","-c","shared_preload_libraries=age"]
+    volumes: ["snapshot:/var/lib/postgresql/data"]
+    ports: ["127.0.0.1:15455:5432"]
+    healthcheck:
+      test: ["CMD-SHELL","pg_isready -U postgres -d archon"]
+      interval: 2s
+      retries: 30
+  core:
+    build:
+      context: .
+      dockerfile: archon-core-service/Dockerfile
+    environment:
+      JDBC_URL: jdbc:postgresql://db/archon
+      BIND_HOST: 0.0.0.0
+    depends_on:
+      db: {condition: service_healthy}
+    ports: ["127.0.0.1:18080:8080"]
+  ai:
+    build:
+      context: .
+      dockerfile: archon-ai-service/Dockerfile
+    depends_on: [core]
+    volumes:
+      - ./demo-repos:/demo-repos:ro
+      - ./defense/live.py:/live.py:ro
+    ports: ["127.0.0.1:8765:8765"]
+    healthcheck:
+      test: ["CMD", "python", "-c", "import socket; socket.create_connection(('127.0.0.1',8765),2).close()"]
+      interval: 3s
+      timeout: 4s
+      retries: 20
+  bff:
+    build:
+      context: ../archon-portal
+      dockerfile: backend/Dockerfile.bff
+    environment:
+      NODE_ENV: development
+      MOCK_MODE: "false"
+      CORE_SERVICE_URL: http://core:8080
+    depends_on: [core]
+  frontend:
+    build:
+      context: ../archon-portal
+      dockerfile: Dockerfile.frontend
+      args: {VITE_READ_ONLY: "true"}
+    ports: ["127.0.0.1:18081:80"]
+    depends_on: [bff]
+volumes:
+  snapshot:
