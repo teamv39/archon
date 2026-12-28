@@ -6,8 +6,6 @@
 
 Результаты исследований, competitive analysis, technology benchmarks, user interviews.
 
-Для воспроизведения сценария зависимостей см. [стенд защиты](../../defense/README.md) и [формат данных](../../defense/contract.md).
-
 ## Текущие research направления
 
 ### 1. Competitive Analysis
