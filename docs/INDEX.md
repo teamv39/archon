@@ -24,6 +24,7 @@
 - [ADR-0008: @xyflow/react и elkjs заменяют LikeC4](adr/0008-xyflow-replaces-likec4.md) — полный отказ от LikeC4, JSON-граф от BFF, холст на React Flow
 - [ADR-0009: Ядро ценности MVP](adr/0009-mvp-value-core-cross-repo-impact.md) — кросс-репозиторный impact analysis с доказательствами, сужение скоупа Фазы 1 (Proposed, не принят)
 - [ADR-0010: Минимальный стек MVP и единый владелец графа](adr/0010-mvp-minimal-stack-and-single-graph-owner.md) — аддендум к ADR-0007: урезанная инфраструктура, граф только через ядро, Слой 0 на Python (Proposed, не принят)
+- [ADR-0011: Extraction Contract v1.1 — точный resolve по контрактам](adr/0011-extraction-contract-v1.1.md) — расширение контракта массивами `provides[]` / `consumes[]`, вершина `:Contract`, нормализация и двухступенчатый `resolve` (Proposed, не принят)
 - [ADR Template](adr/TEMPLATE.md) — шаблон для новых ADR
 
 ## Архитектура системы
@@ -88,5 +89,5 @@
 
 ---
 
-**Обновлено:** 2026-11-13
+**Обновлено:** 2026-12-28
 
