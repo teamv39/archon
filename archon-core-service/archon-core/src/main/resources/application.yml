@@ -1,0 +1,10 @@
+spring:
+  datasource:
+    url: jdbc:postgresql://${POSTGRES_HOST:localhost}:${POSTGRES_PORT:5455}/${POSTGRES_DB:archon}
+    username: ${POSTGRES_USER:postgres}
+    password: ${POSTGRES_PASSWORD:postgres}
+    hikari:
+      connection-init-sql: LOAD 'age'; SET search_path = ag_catalog, "$user", public;
+  sql:
+    init:
+      mode: always

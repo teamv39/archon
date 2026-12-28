@@ -55,6 +55,8 @@ flowchart LR
 
 ## 2. Паспорт сервисов (Узлы `:Service`)
 
+> Метки `:Service` и `:Contract` в разделах 2, 3 и 5 — модель PoC графа (ARCH-19). Целевая модель для DAL — [`data-model.md`](data-model.md): сервисы эталона там становятся `Product`, `Container` и `ExternalSystem`.
+
 | `id` | `name` | `language` | `framework` | `repo_url` | `owner_team` |
 | :--- | :--- | :--- | :--- | :--- | :--- |
 | `order-service` | Order Management | Kotlin | Spring Boot 3 | `github.com/acme/order-service` | Checkout |

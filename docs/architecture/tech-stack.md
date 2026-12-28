@@ -31,9 +31,11 @@
 | **Протокол для AI-агентов** | **MCP (Model Context Protocol)** | JSON-RPC 2.0 поверх SSE / HTTP для прямой интеграции с Cursor, Copilot Workspace, Claude Desktop. |
 | **Песочницы для анализа кода** | **Эфемерные контейнеры (gVisor / K8s)** | Изолированное клонирование и парсинг кода клиентов с гарантированным удалением после извлечения фактов. |
 | **Политики архитектуры** | **Open Policy Agent (OPA / Rego)** | Индустриальный стандарт декларативных архитектурных инвариантов и проверок. |
-| **Рендеринг C4-диаграмм** | **LikeC4 / React Flow** | Декларативное описание C4-архитектуры и рендеринг интерактивных масштабируемых схем в портале. |
+| **Рендеринг C4-диаграмм** | **@xyflow/react (React Flow v12) + elkjs** | Интерактивный холст C4-схем в портале: авто-раскладка, кастомные узлы и индикаторы дрейфа ([ADR-0008](../adr/0008-xyflow-replaces-likec4.md)). |
 | **SSO / Управление доступом** | **Keycloak / SaaS Auth Gateway** | GitHub/GitLab OAuth для привязки репо, корпоративный SSO (OIDC/SAML) и генерация scoped токенов для MCP. |
 | **Хранилище секретов** | **HashiCorp Vault / Cloud KMS** | Безопасное хранение токенов интеграций GitHub App и ключей клиентов. |
+
+> **Примечание (2026-11-13).** NATS JetStream в топологии [ADR-0007](../adr/0007-saas-process-topology-and-packaging.md) и [`deployment.md`](deployment.md) не используется: шаги конвейера связывает Temporal. Какие компоненты из таблицы нужны в MVP, а какие откладываются — предмет черновика [ADR-0010](../adr/0010-mvp-minimal-stack-and-single-graph-owner.md) (Proposed, не принят).
 
 ---
 
@@ -47,15 +49,26 @@
 - **Temporal** имеет первоклассный Java/Kotlin SDK — для `runtime` это один из лучших вариантов.
 - Keycloak, OPA, Qdrant, Apache AGE — работают поверх REST/SQL, от языка не зависят.
 
-### Фреймворки — на выбор Паши
+### Фреймворки — выбор сделан: Spring Boot 4
 
-Приоритет Паши: **Spring Boot 3, Micronaut, на крайний случай Ktor**. Любой из них ок для Archon, архитектура не навязывает конкретный:
+Для основного бэкенда (`archon-core-service`) утвержден стек:
+- **Язык:** Kotlin 2.3.0
+- **Фреймворк:** Spring Boot 4.1.0
+- **Рантайм:** JDK 21 (LTS)
+- **Сборка:** Gradle (Kotlin DSL), модуль `archon-core-service/archon-core/build.gradle.kts`
 
-- **Micronaut + Kotlin** — быстрый старт, мало памяти, хорошо дружит с GraalVM native-image (удобно для пачки коротких job'ов на репо).
-- **Spring Boot 3** — если Паша на нём быстрее всего — берём Spring. Экосистема и интеграция с Temporal того стоят. Цена — больше RAM и медленнее старт, для долгих Temporal-воркеров не критично.
-- **Ktor** — лёгкий и функциональный, но DI/конфиг/метрики собираешь руками. Ок для API-слоя, больше ручной работы для остального.
+### Базовая архитектура `archon-core-service`
 
-Выбор конкретного фреймворка фиксируем отдельным решением Паши, стек это не ломает.
+Базовый каркас сервиса в `archon-core-service/archon-core` устроен так, чтобы логические модули из ADR-0004 развивались как пакеты внутри одной сборочной единицы без ORM-связности:
+- **Структура пакетов (`com.v39a.*`):**
+  - `com.v39a.ArchonCore` — точка входа Spring Boot.
+  - `com.v39a.contract` — чистые DTO и валидация `ExtractionContract` на `kotlinx.serialization` (`ContractJson`: `ignoreUnknownKeys = false`, `explicitNulls = false`, `encodeDefaults = true`), без зависимостей от Spring и БД.
+  - `com.v39a.dal` — чистый маппер `GraphModelMapper` (композитные ключи, резолв `uncertainties`) и репозиторий `AgeTenantGraphRepository`.
+  - Следующие модули ядра (`resolve`, `policies`, `export`, `assurance` и др.) добавляются как пакеты `com.v39a.<module>`.
+- **Доступ к PostgreSQL + Apache AGE:** `JdbcTemplate` (без JPA/Hibernate). Запросы к графу идут через `ag_catalog.cypher('tenant_<id>', $cypher$...$cypher$, ?)`, параметры передаются как `PGobject(type = "agtype")` из `kotlinx.serialization`.
+- **Инициализация сессии AGE:** `hikari.connection-init-sql` в `application.yml` выполняет `LOAD 'age'; SET search_path = ag_catalog, "$user", public;`, а `schema.sql` гарантирует `CREATE EXTENSION IF NOT EXISTS age;`.
+- **Транзакционность:** `@Transactional` на границе записи в граф (`ingest` / `ingestJson`) — невалидные ссылки проверяются в маппере до SQL, сбой вставки откатывает всю загрузку.
+- **Тестовый контур:** быстрые unit-тесты парсинга и маппинга + интеграционные тесты на Testcontainers (`apache/age:release_PG16_1.5.0`, `@Testcontainers(disabledWithoutDocker = true)`).
 
 ### GraalVM — после MVP
 
@@ -71,14 +84,14 @@ Go из основного стека убираем. Допуск только 
 
 ### Блок «Витрина» (Showcase)
 * **`portal` (Веб-портал):**
-  * **Стек:** TypeScript, React, Next.js / Vite, Tailwind CSS, shadcn/ui.
-  * **Библиотеки:** `@likec4/core` / `@likec4/diagrams` (интерактивные графы C4), TanStack Query (кэш данных), TanStack Table.
+  * **Стек:** TypeScript, React 18+, Vite, Tailwind CSS, shadcn/ui; Fastify BFF.
+  * **Библиотеки:** `@xyflow/react` + `elkjs` (интерактивные графы C4), TanStack Query (кэш данных), TanStack Table.
   * **Функционал:** Интерактивные C4-диаграммы, Spec-Drift Monitor, Knowledge Graph Explorer, Assurance Inbox.
 * **`mcp-server` (Шлюз контекста для AI-агентов):**
-  * **Стек:** Kotlin (или TypeScript / Python с официальным MCP SDK).
+  * **Стек:** Python (FastMCP) в составе `archon-ai-service` на этапе MVP ([ADR-0007](../adr/0007-saas-process-topology-and-packaging.md)); при масштабировании — перенос в `archon-core-service`.
   * **Протокол:** Model Context Protocol (JSON-RPC 2.0 поверх SSE / HTTP). Отдача нормализованных контрактов, топологии и архитектурных инвариантов агентам в Cursor, Copilot, Claude Desktop.
 * **`pr-bot` и Docs-as-Code Engine (Git Sync):**
-  * **Стек:** Kotlin (Spring Boot 3 / Micronaut / Ktor).
+  * **Стек:** Kotlin 2.3.0 (Spring Boot 4.1.0).
   * **Интеграции:** GitHub App / GitLab Webhooks & REST/GraphQL API. Автоматическое создание PR с обновлением `AGENTS.md` и `.archon/` каталогов, проверка архитектурных инвариантов при мерже.
 * **`chat-bot` (Бот в мессенджерах):**
   * **Стек:** Kotlin (или Python-микросервис рядом с LLM, если удобнее для RAG).
@@ -103,7 +116,7 @@ Go из основного стека убираем. Допуск только 
   * **Стек:** Kotlin + OPA.
   * **Библиотеки:** Open Policy Agent (in-process evaluation через OPA REST / sidecar).
 * **`drift` (Детектор расхождений доков и кода):**
-  * **Стек:** Python (FastAPI / Celery воркер).
+  * **Стек:** структурный дрейф — Kotlin в `archon-core-service`; семантический — Python, Temporal-воркер в `archon-ai-service` ([ADR-0007](../adr/0007-saas-process-topology-and-packaging.md), [`drift.md`](modules/drift.md)).
   * **Библиотеки:** LlamaIndex / LangChain, sentence-transformers, интеграция с локальными LLM (vLLM / Ollama / OpenAI-compatible).
 
 ### Блок «Фабрика» (Factory)
@@ -117,6 +130,7 @@ Go из основного стека убираем. Допуск только 
   * **Стек:** Kotlin. Для мультиязычного парсинга (Tree-sitter) — при необходимости выносим Tree-sitter в маленький sidecar (Rust/Python/Go) за gRPC/HTTP, ядро остаётся на Kotlin.
   * **Перспектива (OQ-23):** База для компиляции легковесного CLI-сканера (`archon-scanner`) для разбора кода в закрытых корпоративных контурах.
   * **Библиотеки:** JavaParser / Kotlin PSI / ANTLR для JVM-языков; Tree-sitter, OpenAPI parser, YAML/JSON Schema validators.
+  * **Расхождение:** [RFC гибридного анализа](rfc-hybrid-repository-analysis.md) (Accepted) описывает Слой 0 как разбор манифестов нативными парсерами без Tree-sitter, с PoC на Python. Язык и состав парсеров MVP — предмет черновика [ADR-0010](../adr/0010-mvp-minimal-stack-and-single-graph-owner.md) (Proposed, не принят).
 * **`interpret` (Семантический анализатор документации):**
   * **Стек:** Python.
   * **Библиотеки:** Unstructured.io (парсинг markdown/docx/pdf), LlamaIndex (RAG), Pydantic (валидация JSON-схем ответов LLM).
@@ -135,7 +149,7 @@ Go из основного стека убираем. Допуск только 
 
 ## 5. Договорённости с Пашей (Core Backend Lead)
 
-1. **Фреймворк:** Фиксируем выбор между Spring Boot 3 / Micronaut / Ktor — любой ок, решает Паша исходя из скорости разработки.
+1. **Фреймворк и платформа:** Выбор зафиксирован: **Spring Boot 4.1.0**, **Kotlin 2.3.0**, **JDK 21 (LTS)** (сборка `archon-core-service/archon-core/build.gradle.kts`).
 2. **GraalVM:** Откладываем до пост-MVP оптимизации — не тратим время на старте.
 3. **Tree-sitter в `extract`:** Если понадобится парсить не-JVM языки — делаем sidecar, не тащим Go в ядро.
 4. **Go как исключение:** Держим в голове как запасной вариант на 1–2 срочных сервиса, не как второй язык бэкенда.

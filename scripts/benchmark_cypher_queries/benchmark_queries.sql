@@ -1,4 +1,6 @@
 -- scripts/benchmark-queries.sql
+-- МОДЕЛЬ PoC (ARCH-17..19): метки :Service/:Contract/:Database/:Topic нужны только для
+-- бенчмарка AGE в Фазе 0. Целевая модель графа для DAL - docs/architecture/data-model.md (ARCH-68).
 LOAD 'age';
 SET search_path = ag_catalog, '$user', public;
 

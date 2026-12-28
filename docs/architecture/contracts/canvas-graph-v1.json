@@ -1,0 +1,128 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://archon.dev/contracts/canvas-graph-v1.json",
+  "title": "Archon Canvas Graph v1.0",
+  "description": "Срез графа модели для холста @xyflow/react (ответ /api/diagrams/c4). Выход модуля export. Координаты не передаются: раскладка elkjs на клиенте.",
+  "type": "object",
+  "required": ["$schema_version", "viewId", "level", "title", "revision", "nodes", "edges"],
+  "additionalProperties": false,
+  "properties": {
+    "$schema_version": { "const": "1.0" },
+    "viewId": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9-]{0,127}$",
+      "description": "<product-slug>-<level>"
+    },
+    "level": { "enum": ["context", "container"] },
+    "title": { "type": "string", "minLength": 1 },
+    "revision": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Ревизия исходного графа (commit_sha среза). Ключ кэша раскладки на клиенте вместе с level."
+    },
+    "nodes": { "type": "array", "items": { "$ref": "#/$defs/Node" } },
+    "edges": { "type": "array", "items": { "$ref": "#/$defs/Edge" } }
+  },
+  "$defs": {
+    "NodeId": {
+      "type": "string",
+      "pattern": "^(product|container|external):[a-z0-9][a-z0-9-]{0,63}$",
+      "description": "EntityRef из Extraction Contract: уникален по построению, стабилен между прогонами."
+    },
+    "EvidenceFile": { "type": "string", "minLength": 1 },
+    "Status": { "enum": ["in_sync", "drift_detected"] },
+    "Node": {
+      "type": "object",
+      "required": ["id", "type", "data"],
+      "additionalProperties": false,
+      "properties": {
+        "id": { "$ref": "#/$defs/NodeId" },
+        "type": { "enum": ["system", "service", "database", "queue"] },
+        "parentId": {
+          "$ref": "#/$defs/NodeId",
+          "description": "Только на уровне container: контейнер вложен в узел продукта."
+        },
+        "data": { "$ref": "#/$defs/NodeData" }
+      }
+    },
+    "NodeData": {
+      "type": "object",
+      "required": ["title", "role", "evidenceFiles", "driftCount", "status", "needsReview", "reviewReasons", "findingIds"],
+      "additionalProperties": false,
+      "properties": {
+        "title": { "type": "string", "minLength": 1 },
+        "role": {
+          "enum": ["product", "container", "external"],
+          "description": "Откуда узел в графе. Тип узла (type) отвечает за отрисовку, role за смысл."
+        },
+        "kind": {
+          "enum": ["service", "database", "cache", "queue", "storage", "job", "other"],
+          "description": "Исходный kind контейнера. Только для role=container."
+        },
+        "scope": {
+          "enum": ["internal", "external"],
+          "description": "Только для role=external."
+        },
+        "expanded": {
+          "type": "boolean",
+          "description": "Только для role=product: true на уровне container, когда узел служит рамкой для контейнеров."
+        },
+        "technology": { "type": ["string", "null"] },
+        "description": { "type": ["string", "null"] },
+        "owner": { "type": ["string", "null"], "description": "team_slug продукта или owner внешней системы." },
+        "evidenceFiles": { "type": "array", "items": { "$ref": "#/$defs/EvidenceFile" }, "minItems": 1 },
+        "driftCount": { "type": "integer", "minimum": 0 },
+        "status": { "$ref": "#/$defs/Status" },
+        "needsReview": { "type": "boolean" },
+        "reviewReasons": { "type": "array", "items": { "type": "string", "minLength": 1 } },
+        "findingIds": { "type": "array", "items": { "type": "string", "minLength": 1 }, "uniqueItems": true }
+      }
+    },
+    "Edge": {
+      "type": "object",
+      "required": ["id", "source", "target", "type", "data"],
+      "additionalProperties": false,
+      "properties": {
+        "id": { "type": "string", "minLength": 1 },
+        "source": { "$ref": "#/$defs/NodeId" },
+        "target": { "$ref": "#/$defs/NodeId" },
+        "type": { "enum": ["dependency", "ghost"] },
+        "data": { "$ref": "#/$defs/EdgeData" }
+      }
+    },
+    "EdgeData": {
+      "type": "object",
+      "required": ["label", "kinds", "protocol", "isGhost", "confidence", "needsReview", "reviewReasons", "evidenceFiles", "findingIds", "lifted", "relationshipIds"],
+      "additionalProperties": false,
+      "properties": {
+        "label": { "type": "string", "minLength": 1 },
+        "kinds": {
+          "type": "array",
+          "items": { "enum": ["api_call", "data", "event", "sync", "async", "other"] },
+          "minItems": 1,
+          "uniqueItems": true
+        },
+        "protocol": { "type": ["string", "null"], "description": "technology связи; для свёрнутых рёбер через запятую." },
+        "isGhost": { "type": "boolean", "description": "Есть активная находка doc_drift: связь есть в коде, но не описана в доках." },
+        "confidence": {
+          "type": ["number", "null"],
+          "minimum": 0,
+          "maximum": 1,
+          "description": "Минимум по исходным связям; null, если ни у одной не задан (детерминированный факт)."
+        },
+        "needsReview": { "type": "boolean" },
+        "reviewReasons": { "type": "array", "items": { "type": "string", "minLength": 1 } },
+        "evidenceFiles": { "type": "array", "items": { "$ref": "#/$defs/EvidenceFile" }, "minItems": 1 },
+        "findingIds": { "type": "array", "items": { "type": "string", "minLength": 1 }, "uniqueItems": true },
+        "lifted": { "type": "boolean", "description": "Ребро получено подъёмом связей на уровень выше." },
+        "relationshipIds": {
+          "type": "array",
+          "items": { "type": "string", "minLength": 1 },
+          "minItems": 1,
+          "uniqueItems": true,
+          "description": "id исходных связей графа: одна для обычного ребра, несколько для свёрнутого."
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,28 @@
+{
+  "findings": [
+    {
+      "id": "f-order-auth-undocumented",
+      "kind": "doc_drift",
+      "severity": "medium",
+      "status": "detected",
+      "subject": "relationship:rel-order-auth",
+      "description": "Вызов Auth Service из AuthFilter есть в коде, но не описан в docs/ARCHITECTURE.md."
+    },
+    {
+      "id": "f-order-authdb-shared-db",
+      "kind": "policy_violation",
+      "severity": "critical",
+      "status": "detected",
+      "subject": "relationship:rel-order-authdb",
+      "description": "Shared DB: order-api ходит напрямую в базу Auth Service."
+    },
+    {
+      "id": "f-billing-owner-fixed",
+      "kind": "doc_drift",
+      "severity": "low",
+      "status": "fixed",
+      "subject": "external:billing-service",
+      "description": "Владелец Billing Service в доках расходился с CODEOWNERS. Исправлено."
+    }
+  ]
+}

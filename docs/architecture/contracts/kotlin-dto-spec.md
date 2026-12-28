@@ -7,12 +7,24 @@
 
 ## Общие правила
 
-- Сериализация: kotlinx.serialization (JSON). `explicitDefaults = false` не нужен —
-  все поля со значениями по умолчанию в Kotlin сериализуем явно, кроме `direction`
-  (см. ниже).
-- `additionalProperties: false` в схеме → `ignoreUnknownKeys = false` в
-  Json-конфигурации: неизвестные поля обязаны валить парсинг, это защита от
-  тихих галлюцинаций экстрактора.
+- Сериализация: kotlinx.serialization (JSON). Конфигурация:
+
+  ```kotlin
+  val ContractJson = Json {
+      ignoreUnknownKeys = false  // additionalProperties: false в схеме
+      explicitNulls = false      // null-поля не пишутся: в схеме id, confidence, primary_language не допускают null
+      encodeDefaults = true      // direction и пустые списки пишутся явно, схема это допускает
+  }
+  ```
+
+- `ignoreUnknownKeys = false`: неизвестные поля обязаны валить парсинг, это
+  защита от тихих галлюцинаций экстрактора.
+- **Имена полей.** В JSON ключи в snake_case, в Kotlin свойства в camelCase.
+  Каждое поле из двух и более слов помечается `@SerialName("snake_case")`.
+  `JsonNamingStrategy.SnakeCase` не используем: API экспериментальный, а
+  явная аннотация видна в коде и ищется grep-ом.
+- **Значения enum.** В JSON они в нижнем регистре (`api_call`), в Kotlin
+  константы в UPPER_CASE. Каждая константа помечается `@SerialName`.
 - Все строки-паттерны валидируются init-блоками или value-классами.
 
 ## Маппинг типов
@@ -36,7 +48,7 @@ data class ExtractionContract(
     val repository: Repository,
     val product: Product,
     val containers: List<Container> = emptyList(),
-    val externalSystems: List<ExternalSystem> = emptyList(),
+    @SerialName("external_systems") val externalSystems: List<ExternalSystem> = emptyList(),
     val relationships: List<Relationship> = emptyList(),
     val flows: List<Flow> = emptyList(),
     val uncertainties: List<Uncertainty> = emptyList(),
@@ -45,43 +57,43 @@ data class ExtractionContract(
 @Serializable
 data class Repository(
     val url: String,
-    val commitSha: String,       // pattern: ^[a-f0-9]{7,40}$
-    val defaultBranch: String,
-    val primaryLanguage: String? = null,
-    val scannedAt: String,       // ISO 8601; Instant через адаптер
+    @SerialName("commit_sha") val commitSha: String,          // pattern: ^[a-f0-9]{7,40}$
+    @SerialName("default_branch") val defaultBranch: String,
+    @SerialName("primary_language") val primaryLanguage: String? = null,
+    @SerialName("scanned_at") val scannedAt: String,           // ISO 8601; Instant через адаптер
 )
 
 @Serializable
 data class Product(
     val slug: String,            // kebab-case
     val name: String,
-    val teamSlug: String,
-    val teamName: String,
-    val businessDescription: String? = null,
-    val techDescription: String? = null,
+    @SerialName("team_slug") val teamSlug: String,
+    @SerialName("team_name") val teamName: String,
+    @SerialName("business_description") val businessDescription: String? = null,
+    @SerialName("tech_description") val techDescription: String? = null,
     val tags: List<String> = emptyList(),
-    val evidenceFiles: List<String>,  // minItems 1 — проверить в init
+    @SerialName("evidence_files") val evidenceFiles: List<String>,  // minItems 1 — проверить в init
 )
 
 @Serializable
 data class Container(
     val slug: String,
     val name: String,
-    val kind: ContainerKind,     // enum: service, database, cache, queue, storage, job, other
+    val kind: ContainerKind,
     val technology: String? = null,
     val description: String? = null,
-    val evidenceFiles: List<String>,  // minItems 1
+    @SerialName("evidence_files") val evidenceFiles: List<String>,  // minItems 1
 )
 
 @Serializable
 data class ExternalSystem(
     val slug: String,
     val name: String,
-    val scope: Scope,            // enum: internal, external
+    val scope: Scope,
     val description: String? = null,
     val owner: String? = null,
     val tags: List<String> = emptyList(),
-    val evidenceFiles: List<String>,  // minItems 1
+    @SerialName("evidence_files") val evidenceFiles: List<String>,  // minItems 1
 )
 
 @Serializable
@@ -91,11 +103,11 @@ data class Relationship(
     val target: String,
     val label: String,
     val technology: String? = null,
-    val kind: RelationshipKind,   // enum: api_call, data, event, sync, async, other
+    val kind: RelationshipKind,
     val direction: Direction = Direction.OUTBOUND,
-    val inferredFrom: List<String> = emptyList(),
+    @SerialName("inferred_from") val inferredFrom: List<String> = emptyList(),
     val confidence: Double? = null,   // 0.0..1.0
-    val evidenceFiles: List<String>,  // minItems 1
+    @SerialName("evidence_files") val evidenceFiles: List<String>,  // minItems 1
 )
 
 @Serializable
@@ -104,7 +116,7 @@ data class Flow(
     val name: String,
     val description: String? = null,
     val steps: List<FlowStep>,        // minItems 1 — проверить в init
-    val evidenceFiles: List<String>,  // minItems 1
+    @SerialName("evidence_files") val evidenceFiles: List<String>,  // minItems 1
 )
 
 @Serializable
@@ -113,8 +125,8 @@ data class FlowStep(
     @SerialName("from") val fromRef: String,  // EntityRef
     val to: String,              // EntityRef
     val action: String,
-    val parallelGroup: Int? = null,          // >= 1 если задан
-    val evidenceFiles: List<String> = emptyList(),
+    @SerialName("parallel_group") val parallelGroup: Int? = null,  // >= 1 если задан
+    @SerialName("evidence_files") val evidenceFiles: List<String> = emptyList(),
 )
 
 @Serializable
@@ -123,12 +135,46 @@ data class Uncertainty(
     val reason: String,
     val confidence: Double,      // 0.0..1.0
 )
+
+@Serializable
+enum class ContainerKind {
+    @SerialName("service") SERVICE,
+    @SerialName("database") DATABASE,
+    @SerialName("cache") CACHE,
+    @SerialName("queue") QUEUE,
+    @SerialName("storage") STORAGE,
+    @SerialName("job") JOB,
+    @SerialName("other") OTHER,
+}
+
+@Serializable
+enum class Scope {
+    @SerialName("internal") INTERNAL,
+    @SerialName("external") EXTERNAL,
+}
+
+@Serializable
+enum class RelationshipKind {
+    @SerialName("api_call") API_CALL,
+    @SerialName("data") DATA,
+    @SerialName("event") EVENT,
+    @SerialName("sync") SYNC,
+    @SerialName("async") ASYNC,
+    @SerialName("other") OTHER,
+}
+
+@Serializable
+enum class Direction {
+    @SerialName("outbound") OUTBOUND,
+    @SerialName("inbound") INBOUND,
+}
 ```
 
 ## Отличия от схемы, о которых знать
 
-1. **`$schema_version` → `schemaVersion`**: `@SerialName` маппит обратно в
-   JSON-имя. Kotlin-имя без `$` — convention.
+1. **Имена**: все отличия Kotlin-имени от JSON-ключа (`$schema_version`,
+   snake_case, значения enum) закрыты `@SerialName`. Без аннотации
+   kotlinx.serialization ищет ключ `commitSha` и не находит `commit_sha`.
 2. **`direction` не имеет дефолта в dump-режиме схемы, но имеет в Kotlin**
    (`Direction.OUTBOUND`). При обратной сериализации поле попадёт в JSON явно —
    это соответствует `"default": "outbound"` схемы и валидно.
@@ -139,6 +185,9 @@ data class Uncertainty(
    data class — kotlinx.serialization не умеет minItems.
 5. **`scannedAt`**: строка ISO 8601 в DTO; конвертация в `Instant` — на границе
    DAL, не в DTO.
+6. **`null` не пишется** (`explicitNulls = false`). Иначе связь без `id` или
+   `confidence` сериализуется как `"id": null` и не проходит схему: эти поля
+   в схеме могут отсутствовать, но не могут быть `null`.
 
 ## Тест-кейс для ARCH-34
 
@@ -146,7 +195,7 @@ data class Uncertainty(
 должна:
 - десериализоваться без ошибок;
 - раунд-трип (сериализация обратно) проходить валидацию JSON Schema;
-- негативные кейсы (пустой `evidenceFiles`, `confidence > 1.0`, неизвестное
+- негативные кейсы (пустой `evidence_files`, `confidence > 1.0`, неизвестное
   поле) — отвергаться.
 
 Скрипт негативных кейсов: см. `validate_contract.py` в этом каталоге.
