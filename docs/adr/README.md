@@ -1,7 +1,7 @@
 # Architecture Decision Records
 
 > **Раздел:** `docs/adr/` (Архитектурные решения)  
-> **Статус:** Актуально (ADR-0001 .. ADR-0010; 0009 и 0010 — черновики, не приняты)  
+> **Статус:** Актуально (ADR-0001 .. ADR-0011; 0009, 0010 и 0011 — черновики, не приняты)  
 > **Навигация:** [Корень проекта](../../README.md) | [Документация](../README.md) | [Полный индекс](../INDEX.md) | [Шаблон ADR](TEMPLATE.md)
 
 История всех значимых архитектурных решений в проекте.
@@ -20,6 +20,7 @@
 | [0008](0008-xyflow-replaces-likec4.md) | @xyflow/react и elkjs заменяют LikeC4 | Accepted | 2026-11-07 |
 | [0009](0009-mvp-value-core-cross-repo-impact.md) | Ядро ценности MVP: кросс-репозиторный impact analysis с доказательствами | Proposed | 2026-11-13 |
 | [0010](0010-mvp-minimal-stack-and-single-graph-owner.md) | Минимальный стек MVP и единый владелец графа | Proposed | 2026-11-13 |
+| [0011](0011-extraction-contract-v1.1.md) | Extraction Contract v1.1: точный `resolve` по контрактам | Proposed | 2026-12-28 |
 
 ## Что фиксировать в ADR
 
